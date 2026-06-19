@@ -1,0 +1,2238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIA - Adi Karya</title>
+<!-- Firebase Realtime Database SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+  :root {
+    --sidebar-bg: #1a2332;
+    --sidebar-hover: #243447;
+    --sidebar-active: #2563eb;
+    --accent: #2563eb;
+    --accent-light: #dbeafe;
+    --text-primary: #1e293b;
+    --text-secondary: #64748b;
+    --border: #e2e8f0;
+    --bg: #f8fafc;
+    --white: #ffffff;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --info: #06b6d4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text-primary); display: flex; height: 100vh; overflow: hidden; }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: 240px; background: var(--sidebar-bg); color: #cbd5e1;
+    display: flex; flex-direction: column; flex-shrink: 0; overflow-y: auto;
+  }
+  .sidebar-logo {
+    padding: 20px 16px; border-bottom: 1px solid #2d3f55;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .sidebar-logo .logo-icon {
+    width: 36px; height: 36px; background: var(--accent);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: bold; color: white;
+  }
+  .sidebar-logo .logo-text { font-size: 15px; font-weight: 700; color: white; line-height: 1.2; }
+  .sidebar-logo .logo-sub { font-size: 11px; color: #94a3b8; }
+  .sidebar-nav { flex: 1; padding: 8px 0; }
+  .nav-section { padding: 12px 16px 4px; font-size: 10px; font-weight: 600; color: #475569; text-transform: uppercase; letter-spacing: 0.08em; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 16px; cursor: pointer; font-size: 13.5px;
+    transition: background 0.15s; border-left: 3px solid transparent;
+  }
+  .nav-item:hover { background: var(--sidebar-hover); }
+  .nav-item.active { background: var(--sidebar-hover); color: white; border-left-color: var(--accent); }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+  /* MAIN */
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  #topbar {
+    background: white; border-bottom: 1px solid var(--border);
+    padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  #topbar h1 { font-size: 17px; font-weight: 600; color: var(--text-primary); }
+  #topbar .topbar-right { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--text-secondary); }
+  #content { flex: 1; overflow-y: auto; padding: 24px; }
+
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: white; border-radius: 10px; padding: 20px;
+    border: 1px solid var(--border); display: flex; align-items: center; gap: 14px;
+  }
+  .stat-icon { width: 46px; height: 46px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .stat-icon.blue { background: #dbeafe; }
+  .stat-icon.green { background: #dcfce7; }
+  .stat-icon.yellow { background: #fef9c3; }
+  .stat-icon.red { background: #fee2e2; }
+  .stat-info .label { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
+  .stat-info .value { font-size: 22px; font-weight: 700; color: var(--text-primary); }
+
+  /* SECTION */
+  .section-card { background: white; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 20px; }
+  .section-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .section-title { font-size: 15px; font-weight: 600; }
+  .section-body { padding: 0; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); padding: 0 20px; background: white; border-radius: 10px 10px 0 0; }
+  .tab {
+    padding: 12px 18px; cursor: pointer; font-size: 13.5px; font-weight: 500;
+    color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* TABLE */
+  .table-toolbar { padding: 12px 20px; display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--border); }
+  .table-toolbar input {
+    flex: 1; padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 13px; outline: none;
+  }
+  .table-toolbar input:focus { border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { background: #f8fafc; padding: 10px 16px; text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; border-bottom: 1px solid var(--border); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 10px 16px; }
+  tbody tr:last-child { border-bottom: none; }
+
+  /* BADGE */
+  .badge { padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-success { background: #dcfce7; color: #16a34a; }
+  .badge-warning { background: #fef9c3; color: #ca8a04; }
+  .badge-danger { background: #fee2e2; color: #dc2626; }
+  .badge-info { background: #cffafe; color: #0e7490; }
+  .badge-gray { background: #f1f5f9; color: #475569; }
+
+  /* BUTTON */
+  .btn {
+    padding: 7px 14px; border-radius: 6px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-outline { background: white; color: var(--text-primary); border: 1px solid var(--border); }
+  .btn-outline:hover { background: var(--bg); }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-info { background: var(--info); color: white; }
+  .btn-info:hover { background: #0891b2; }
+
+  /* DETAIL MODAL */
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .detail-grid.single-col { grid-template-columns: 1fr; }
+  .detail-field { display: flex; flex-direction: column; gap: 4px; }
+  .detail-field label { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+  .detail-field .detail-value { font-size: 14px; color: var(--text-primary); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; min-height: 36px; word-break: break-word; }
+  .detail-value.badge-val { display: inline-block; width: fit-content; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    z-index: 1000; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white; border-radius: 12px; width: 560px; max-width: 95vw;
+    max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-header {
+    padding: 18px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-header h3 { font-size: 16px; font-weight: 600; }
+  .modal-close { background: none; border: none; cursor: pointer; font-size: 20px; color: var(--text-secondary); }
+  .modal-body { padding: 20px; }
+  .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* FORM */
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+  .form-group input, .form-group select, .form-group textarea {
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 13px; outline: none; font-family: inherit;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); }
+  .form-group textarea { min-height: 70px; resize: vertical; }
+
+  /* DASHBOARD RECENT */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .recent-list { list-style: none; }
+  .recent-list li { padding: 10px 20px; border-bottom: 1px solid var(--border); font-size: 13px; display: flex; justify-content: space-between; }
+  .recent-list li:last-child { border-bottom: none; }
+
+  /* EMPTY STATE */
+  .empty { padding: 40px; text-align: center; color: var(--text-secondary); }
+  .empty .empty-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty p { font-size: 13px; }
+
+  /* ALERT */
+  .alert { padding: 12px 16px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
+  .alert-warning { background: #fef9c3; color: #78350f; border: 1px solid #fde68a; }
+
+  /* Progress */
+  .progress-bar { background: #e2e8f0; border-radius: 4px; height: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; background: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">A</div>
+    <div>
+      <div class="logo-text">Adi Karya</div>
+    </div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">Utama</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">Dashboard</div>
+
+    <div class="nav-section">Pembelian</div>
+    <div class="nav-item" onclick="showPage('supplier')">Data Supplier</div>
+    <div class="nav-item" onclick="showPage('daftar-harga')">Daftar Harga Bahan</div>
+    <div class="nav-item" onclick="showPage('purchase-order')">Purchase Order</div>
+    <div class="nav-item" onclick="showPage('surat-jalan')">Surat Jalan</div>
+    <div class="nav-item" onclick="showPage('nota-pembelian')">Nota Pembelian</div>
+
+    <div class="nav-section">Gudang</div>
+    <div class="nav-item" onclick="showPage('bahan-baku')">Bahan Baku</div>
+    <div class="nav-item" onclick="showPage('penerimaan')">Penerimaan Barang</div>
+    <div class="nav-item" onclick="showPage('stok-produk')">Stok Produk Jadi</div>
+
+    <div class="nav-section">Produksi</div>
+    <div class="nav-item" onclick="showPage('bom')">Bill of Material</div>
+    <div class="nav-item" onclick="showPage('produksi')">Laporan Produksi</div>
+
+    <div class="nav-section">Penjualan</div>
+    <div class="nav-item" onclick="showPage('customer')">Data Customer</div>
+    <div class="nav-item" onclick="showPage('sales-order')">Sales Order</div>
+    <div class="nav-item" onclick="showPage('nota-penjualan')">Nota Penjualan</div>
+    <div class="nav-item" onclick="showPage('slip-pembayaran')">Slip Pembayaran</div>
+
+    <div class="nav-section">Karyawan</div>
+    <div class="nav-item" onclick="showPage('karyawan')">
+      <span class="icon">👤</span> Data Karyawan
+    </div>
+    <div class="nav-item" onclick="showPage('penggajian')">
+      <span class="icon">💰</span> Penggajian
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <h1 id="page-title">Dashboard</h1>
+    <div class="topbar-right">
+      <span id="current-date"></span>
+      <button class="btn btn-outline btn-sm" onclick="printBulk()">Print Semua</button>
+      <strong>Adi Karya</strong>
+    </div>
+  </div>
+  <div id="content">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div id="page-dashboard" class="page active">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue">📋</div>
+          <div class="stat-info">
+            <div class="label">Purchase Order</div>
+            <div class="value" id="stat-po">0</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green">🛒</div>
+          <div class="stat-info">
+            <div class="label">Sales Order</div>
+            <div class="value" id="stat-so">0</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon yellow">📦</div>
+          <div class="stat-info">
+            <div class="label">Item Bahan Baku</div>
+            <div class="value" id="stat-bb">0</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon red">⚙️</div>
+          <div class="stat-info">
+            <div class="label">Laporan Produksi</div>
+            <div class="value" id="stat-prod">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="section-card">
+          <div class="section-header"><span class="section-title">PO Terbaru</span></div>
+          <ul class="recent-list" id="dash-po-list">
+            <li style="color:#94a3b8;font-size:13px;">Belum ada data</li>
+          </ul>
+        </div>
+        <div class="section-card">
+          <div class="section-header"><span class="section-title">Sales Order Terbaru</span></div>
+          <ul class="recent-list" id="dash-so-list">
+            <li style="color:#94a3b8;font-size:13px;">Belum ada data</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-header"><span class="section-title">Stok Bahan Baku</span></div>
+        <div id="dash-stok-list" style="padding:0"></div>
+      </div>
+    </div>
+
+    <!-- ===== SUPPLIER ===== -->
+    <div id="page-supplier" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Data Supplier</span>
+          <button class="btn btn-primary" onclick="newItem('modal-supplier')">+ Tambah Supplier</button>
+        </div>
+        <div class="table-toolbar">
+          <input type="text" placeholder="Cari supplier..." oninput="filterTable('tbl-supplier', this.value)">
+        </div>
+        <div class="section-body">
+          <table id="tbl-supplier">
+            <thead><tr><th>ID</th><th>Nama Supplier</th><th>Kontak</th><th>Alamat</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody id="tbody-supplier"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== DAFTAR HARGA ===== -->
+    <div id="page-daftar-harga" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Daftar Harga Bahan Baku &amp; Supplier</span>
+          <button class="btn btn-primary" onclick="newItem('modal-harga')">+ Tambah Harga</button>
+        </div>
+        <div class="table-toolbar">
+          <input type="text" placeholder="Cari harga..." oninput="filterTable('tbl-harga', this.value)">
+        </div>
+        <table id="tbl-harga">
+          <thead><tr><th>ID</th><th>Supplier</th><th>Bahan Baku</th><th>Satuan</th><th>Harga/Satuan</th><th>Min. Order</th><th>Tgl Berlaku</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-harga"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== PURCHASE ORDER ===== -->
+    <div id="page-purchase-order" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Purchase Order</span>
+          <button class="btn btn-primary" onclick="newItem('modal-po')">+ Buat PO</button>
+        </div>
+        <div class="table-toolbar">
+          <input type="text" placeholder="Cari PO..." oninput="filterTable('tbl-po', this.value)">
+        </div>
+        <table id="tbl-po">
+          <thead><tr><th>No PO</th><th>Tanggal</th><th>Supplier</th><th>Bahan</th><th>Satuan</th><th>Jumlah</th><th>Total</th><th>Tgl Kirim</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-po"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== SURAT JALAN ===== -->
+    <div id="page-surat-jalan" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Surat Jalan</span>
+          <button class="btn btn-primary" onclick="newItem('modal-sj')">+ Tambah Surat Jalan</button>
+        </div>
+        <div class="table-toolbar">
+          <input type="text" placeholder="Cari surat jalan..." oninput="filterTable('tbl-sj', this.value)">
+        </div>
+        <table id="tbl-sj">
+          <thead><tr><th>No SJ</th><th>Tgl Kirim</th><th>Supplier</th><th>No PO</th><th>Bahan</th><th>Jumlah</th><th>Satuan</th><th>Penerima</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-sj"></tbody>
+        </table>
+      </div>
+    </div>
+
+
+    <!-- ===== NOTA PEMBELIAN ===== -->
+    <div id="page-nota-pembelian" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Nota Pembelian</span>
+          <button class="btn btn-primary" onclick="newItem('modal-nota-beli')">+ Tambah Nota</button>
+        </div>
+        <div class="table-toolbar">
+          <input type="text" placeholder="Cari nota..." oninput="filterTable('tbl-nota-beli', this.value)">
+        </div>
+        <table id="tbl-nota-beli">
+          <thead><tr><th>No Nota</th><th>Tanggal</th><th>Supplier</th><th>Subtotal</th><th>Diskon</th><th>Pajak</th><th>Total</th><th>Metode</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-nota-beli"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== BAHAN BAKU ===== -->
+    <div id="page-bahan-baku" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Daftar Bahan Baku</span>
+          <button class="btn btn-primary" onclick="newItem('modal-bb')">+ Tambah Bahan</button>
+        </div>
+        <div class="table-toolbar">
+          <input type="text" placeholder="Cari bahan baku..." oninput="filterTable('tbl-bb', this.value)">
+        </div>
+        <table id="tbl-bb">
+          <thead><tr><th>ID</th><th>Nama Bahan</th><th>Satuan</th><th>Stok</th><th>Stok Min</th><th>Harga/Satuan</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-bb"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== PENERIMAAN ===== -->
+    <div id="page-penerimaan" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Penerimaan Bahan Baku</span>
+          <button class="btn btn-primary" onclick="newItem('modal-penerimaan')">+ Tambah Penerimaan</button>
+        </div>
+        <table id="tbl-penerimaan">
+          <thead><tr><th>No Terima</th><th>Tanggal</th><th>No SJ Supplier</th><th>Supplier</th><th>Bahan</th><th>Jumlah</th><th>Kondisi</th><th>Penerima</th><th>Petugas</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-penerimaan"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== STOK PRODUK ===== -->
+    <div id="page-stok-produk" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Stok Produk Jadi</span>
+          <button class="btn btn-primary" onclick="newItem('modal-produk')">+ Tambah Produk</button>
+        </div>
+        <table id="tbl-produk">
+          <thead><tr><th>ID</th><th>Nama Produk</th><th>SKU</th><th>Satuan</th><th>Stok</th><th>Harga</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-produk"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== BOM ===== -->
+    <div id="page-bom" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Bill of Material</span>
+          <button class="btn btn-primary" onclick="newItem('modal-bom')">+ Tambah BOM</button>
+        </div>
+        <table id="tbl-bom">
+          <thead><tr><th>ID BOM</th><th>Produk</th><th>Bahan</th><th>Jumlah</th><th>Satuan</th><th>Versi</th><th>Berlaku</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-bom"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== PRODUKSI ===== -->
+    <div id="page-produksi" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Laporan Produksi</span>
+          <button class="btn btn-primary" onclick="newItem('modal-produksi')">+ Tambah Laporan</button>
+        </div>
+        <table id="tbl-produksi">
+          <thead><tr><th>ID</th><th>Tanggal</th><th>Produk</th><th>Rencana</th><th>Hasil</th><th>Cacat</th><th>Operator</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-produksi"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== CUSTOMER ===== -->
+    <div id="page-customer" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Data Customer</span>
+          <button class="btn btn-primary" onclick="newItem('modal-customer')">+ Tambah Customer</button>
+        </div>
+        <table id="tbl-customer">
+          <thead><tr><th>ID</th><th>Nama</th><th>No Telepon</th><th>Alamat</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-customer"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== SALES ORDER ===== -->
+    <div id="page-sales-order" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Sales Order</span>
+          <button class="btn btn-primary" onclick="newItem('modal-so')">+ Buat SO</button>
+        </div>
+        <table id="tbl-so">
+          <thead><tr><th>ID SO</th><th>Tanggal</th><th>Customer</th><th>Produk</th><th>Jumlah</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-so"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== NOTA PENJUALAN ===== -->
+    <div id="page-nota-penjualan" class="page">
+
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Nota Penjualan</span>
+          <button class="btn btn-primary" onclick="newItem('modal-nota-jual')">+ Nota Manual</button>
+        </div>
+        <table id="tbl-nota-jual">
+          <thead><tr><th>No Nota</th><th>No SO</th><th>Tanggal</th><th>Customer</th><th>Detail Produk</th><th>Subtotal</th><th>Total</th><th>Metode</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-nota-jual"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== SLIP PEMBAYARAN ===== -->
+    <div id="page-slip-pembayaran" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Slip Pembayaran</span>
+          <button class="btn btn-primary" onclick="newItem('modal-slip')">+ Buat Slip</button>
+        </div>
+        <div class="table-toolbar">
+          <input type="text" placeholder="Cari slip..." oninput="filterTable('tbl-slip', this.value)">
+          <button class="btn btn-outline" onclick="bulkPrint('slips', slipRow, 'Slip Pembayaran')">Print Semua</button>
+        </div>
+        <table id="tbl-slip">
+          <thead><tr><th>No Slip</th><th>Tanggal</th><th>No SO</th><th>Customer</th><th>Jumlah Bayar</th><th>Metode</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-slip"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== KARYAWAN ===== -->
+    <div id="page-karyawan" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Data Karyawan</span>
+          <button class="btn btn-primary" onclick="newItem('modal-karyawan')">+ Tambah Karyawan</button>
+        </div>
+        <table id="tbl-karyawan">
+          <thead><tr><th>ID</th><th>Nama</th><th>Jabatan</th><th>No HP</th><th>Upah Harian</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-karyawan"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== PENGGAJIAN ===== -->
+    <div id="page-penggajian" class="page">
+      <div class="section-card">
+        <div class="section-header">
+          <span class="section-title">Penggajian</span>
+          <button class="btn btn-primary" onclick="newItem('modal-gaji')">+ Tambah Record Gaji</button>
+        </div>
+        <table id="tbl-gaji">
+          <thead><tr><th>ID</th><th>Periode</th><th>Karyawan</th><th>Hari Kerja</th><th>Upah Harian</th><th>Total Gaji</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody id="tbody-gaji"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- end #content -->
+</div><!-- end #main -->
+
+<!-- ===== MODALS ===== -->
+
+<!-- MODAL SUPPLIER -->
+<div id="modal-supplier" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Tambah Supplier</h3>
+      <button class="modal-close" onclick="closeModal('modal-supplier')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>ID Supplier</label><input id="sup-id" placeholder="SUP-001"></div>
+        <div class="form-group"><label>Nama Supplier</label><input id="sup-nama" placeholder="Nama perusahaan"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>No Telepon</label><input id="sup-telp" placeholder="08xx..."></div>
+        <div class="form-group"><label>Email</label><input id="sup-email" placeholder="email@..."></div>
+      </div>
+      <div class="form-row single">
+        <div class="form-group"><label>Alamat</label><textarea id="sup-alamat" placeholder="Alamat lengkap..."></textarea></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Status</label>
+          <select id="sup-status"><option>Aktif</option><option>Tidak Aktif</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-supplier')">Batal</button>
+      <button class="btn btn-primary" onclick="saveSupplier()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DAFTAR HARGA -->
+<div id="modal-harga" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Daftar Harga Bahan Baku</h3>
+      <button class="modal-close" onclick="closeModal('modal-harga')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>ID</label><input id="harga-id" placeholder="DH-001"></div>
+        <div class="form-group"><label>Tanggal Berlaku</label><input id="harga-tgl" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Supplier</label><select id="harga-supplier" onchange="onChangeHargaSupplier()"></select></div>
+        <div class="form-group"><label>Status Supplier</label>
+          <select id="harga-status"><option>Aktif</option><option>Tidak Aktif</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Bahan Baku</label><select id="harga-bahan" onchange="onChangeHargaBahan()"></select></div>
+        <div class="form-group"><label>Satuan</label><input id="harga-satuan" placeholder="Otomatis / isi manual..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Harga Satuan (Rp)</label><input id="harga-harga" type="number" placeholder="0"></div>
+        <div class="form-group"><label>Minimum Order</label><input id="harga-min" type="number" placeholder="0"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-harga')">Batal</button>
+      <button class="btn btn-primary" onclick="saveHarga()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SURAT JALAN -->
+<div id="modal-sj" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Tambah Surat Jalan</h3>
+      <button class="modal-close" onclick="closeModal('modal-sj')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>No Surat Jalan</label><input id="sj-id" placeholder="SJ-001"></div>
+        <div class="form-group"><label>Tanggal Kirim</label><input id="sj-tgl" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Supplier</label><select id="sj-supplier" onchange="onChangeSJSupplier()"></select></div>
+        <div class="form-group"><label>No PO</label><select id="sj-po"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Bahan</label><select id="sj-bahan" onchange="onChangeSJBahan()"></select></div>
+        <div class="form-group"><label>Satuan</label><input id="sj-satuan" placeholder="Otomatis / isi manual..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Jumlah Kirim</label><input id="sj-jumlah" type="number" placeholder="0"></div>
+        <div class="form-group"><label>Alamat Tujuan</label><input id="sj-alamat" placeholder="Alamat..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Nama Penerima</label><input id="sj-penerima" placeholder="Nama..."></div>
+        <div class="form-group"><label>Tanda Tangan / Paraf</label><input id="sj-ttd" placeholder="Nama terang..."></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-sj')">Batal</button>
+      <button class="btn btn-primary" onclick="saveSJ()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PO -->
+<div id="modal-po" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Buat Purchase Order</h3>
+      <button class="modal-close" onclick="closeModal('modal-po')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>No PO</label><input id="po-id" placeholder="PO-001"></div>
+        <div class="form-group"><label>Tanggal PO</label><input id="po-tgl" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Supplier</label>
+          <select id="po-supplier" onchange="onChangePOSupplier()"></select>
+        </div>
+        <div class="form-group"><label>Alamat Supplier</label><input id="po-alamat-supplier" readonly style="background:#f8fafc" placeholder="Otomatis terisi..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Bahan Baku</label>
+          <select id="po-bahan" onchange="onChangePOBahan()"></select>
+        </div>
+        <div class="form-group"><label>Satuan</label><input id="po-satuan" placeholder="Otomatis / isi manual..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Jumlah Pesan</label><input id="po-jumlah" type="number" placeholder="0" oninput="calcPOTotal()"></div>
+        <div class="form-group"><label>Harga Satuan (Rp)</label><input id="po-harga" type="number" placeholder="0" oninput="calcPOTotal()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Total Harga (Rp)</label><input id="po-total" readonly style="background:#f8fafc" placeholder="0"></div>
+        <div class="form-group"><label>Tanggal Kirim</label><input id="po-tgl-kirim" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Status</label>
+          <select id="po-status"><option>Pending</option><option>Disetujui</option><option>Diterima</option><option>Dibatalkan</option></select>
+        </div>
+        <div class="form-group"><label>Keterangan</label><input id="po-ket" placeholder="Catatan..."></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-po')">Batal</button>
+      <button class="btn btn-primary" onclick="savePO()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL NOTA PEMBELIAN -->
+<div id="modal-nota-beli" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nota Pembelian</h3>
+      <button class="modal-close" onclick="closeModal('modal-nota-beli')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>No Nota</label><input id="nb-id" placeholder="NB-001"></div>
+        <div class="form-group"><label>Tanggal</label><input id="nb-tgl" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Supplier</label><select id="nb-supplier"></select></div>
+        <div class="form-group"><label>No PO</label><select id="nb-po"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Subtotal (Rp)</label><input id="nb-subtotal" type="number" placeholder="0" oninput="calcNotaBeli()"></div>
+        <div class="form-group"><label>Diskon (Rp)</label><input id="nb-diskon" type="number" placeholder="0" oninput="calcNotaBeli()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>PPN 12% (Otomatis)</label><input id="nb-pajak" type="number" placeholder="0" readonly style="background:#f8fafc"></div>
+        <div class="form-group"><label>Total Bayar (Rp)</label><input id="nb-total" type="number" placeholder="0" readonly style="background:#f8fafc"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Metode Pembayaran</label>
+          <select id="nb-metode"><option>Tunai</option><option>Transfer</option><option>Cek</option></select>
+        </div>
+        <div class="form-group"><label>Status</label>
+          <select id="nb-status"><option>Lunas</option><option>Belum Lunas</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-nota-beli')">Batal</button>
+      <button class="btn btn-primary" onclick="saveNotaBeli()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BAHAN BAKU -->
+<div id="modal-bb" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Tambah Bahan Baku</h3>
+      <button class="modal-close" onclick="closeModal('modal-bb')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>ID Bahan</label><input id="bb-id" placeholder="BB-001"></div>
+        <div class="form-group"><label>Nama Bahan</label><input id="bb-nama" placeholder="Nama bahan..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Satuan</label><input id="bb-satuan" placeholder="kg / lembar / roll"></div>
+        <div class="form-group"><label>Stok Awal</label><input id="bb-stok" type="number" placeholder="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Stok Minimum</label><input id="bb-stok-min" type="number" placeholder="0"></div>
+        <div class="form-group"><label>Harga/Satuan (Rp)</label><input id="bb-harga" type="number" placeholder="0"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-bb')">Batal</button>
+      <button class="btn btn-primary" onclick="saveBB()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PENERIMAAN -->
+<div id="modal-penerimaan" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Penerimaan Bahan Baku</h3>
+      <button class="modal-close" onclick="closeModal('modal-penerimaan')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>No Penerimaan</label><input id="pen-id" placeholder="TRM-001"></div>
+        <div class="form-group"><label>Tanggal</label><input id="pen-tgl" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>No Surat Jalan Supplier</label><select id="pen-nosj"></select></div>
+        <div class="form-group"><label>No PO Referensi</label><select id="pen-nopo"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Supplier</label><select id="pen-supplier"></select></div>
+        <div class="form-group"><label>Bahan Baku</label><select id="pen-bahan" onchange="onChangePenBahan()"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Jumlah Diterima</label><input id="pen-jumlah" type="number" placeholder="0"></div>
+        <div class="form-group"><label>Satuan</label><input id="pen-satuan" readonly style="background:#f8fafc" placeholder="Otomatis terisi..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Kondisi Barang</label>
+          <select id="pen-kondisi"><option>Baik</option><option>Rusak Sebagian</option><option>Rusak Total</option></select>
+        </div>
+        <div class="form-group"><label>Nama Petugas</label><input id="pen-petugas" placeholder="Nama..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Nama Penerima</label><input id="pen-penerima" placeholder="Nama penerima..."></div>
+        <div class="form-group"><label>Keterangan</label><input id="pen-ket" placeholder="Catatan..."></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-penerimaan')">Batal</button>
+      <button class="btn btn-primary" onclick="savePenerimaan()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PRODUK -->
+<div id="modal-produk" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Tambah Produk Jadi</h3>
+      <button class="modal-close" onclick="closeModal('modal-produk')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>ID Produk</label><input id="prod-id" placeholder="PRD-001"></div>
+        <div class="form-group"><label>Nama Produk</label><input id="prod-nama" placeholder="Kaleng Pomade 50ml..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>SKU</label><input id="prod-sku" placeholder="SKU-001"></div>
+        <div class="form-group"><label>Satuan</label><input id="prod-satuan" placeholder="pcs / lusin"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Stok Awal</label><input id="prod-stok" type="number" placeholder="0"></div>
+        <div class="form-group"><label>Harga Jual (Rp)</label><input id="prod-harga" type="number" placeholder="0"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-produk')">Batal</button>
+      <button class="btn btn-primary" onclick="saveProduk()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BOM -->
+<div id="modal-bom" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Tambah Bill of Material</h3>
+      <button class="modal-close" onclick="closeModal('modal-bom')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>ID BOM</label><input id="bom-id" placeholder="BOM-001"></div>
+        <div class="form-group"><label>Produk</label><select id="bom-produk"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Bahan Baku</label><select id="bom-bahan"></select></div>
+        <div class="form-group"><label>Jumlah Kebutuhan</label><input id="bom-jumlah" type="number" placeholder="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Versi BOM</label><input id="bom-versi" placeholder="v1.0"></div>
+        <div class="form-group"><label>Tanggal Berlaku</label><input id="bom-tgl" type="date"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-bom')">Batal</button>
+      <button class="btn btn-primary" onclick="saveBOM()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PRODUKSI -->
+<div id="modal-produksi" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Laporan Produksi</h3>
+      <button class="modal-close" onclick="closeModal('modal-produksi')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>ID Produksi</label><input id="prd-id" placeholder="PROD-001"></div>
+        <div class="form-group"><label>Tanggal</label><input id="prd-tgl" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Produk</label><select id="prd-produk" onchange="onChangePrdProduk()"></select></div>
+        <div class="form-group"><label>BOM Digunakan</label><select id="prd-bom"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Operator</label><input id="prd-operator" placeholder="Nama operator..."></div>
+        <div class="form-group"><label>Mesin Digunakan</label><input id="prd-mesin" placeholder="Kode / nama mesin..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Jumlah Rencana</label><input id="prd-rencana" type="number" placeholder="0"></div>
+        <div class="form-group"><label>Jumlah Hasil</label><input id="prd-hasil" type="number" placeholder="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Jumlah Cacat</label><input id="prd-cacat" type="number" placeholder="0"></div>
+        <div class="form-group"><label>Status</label>
+          <select id="prd-status"><option>Selesai</option><option>Proses</option><option>Ditunda</option></select>
+        </div>
+      </div>
+      <div class="form-row single">
+        <div class="form-group"><label>Keterangan</label><input id="prd-ket" placeholder="Catatan produksi..."></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-produksi')">Batal</button>
+      <button class="btn btn-primary" onclick="saveProduksi()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CUSTOMER -->
+<div id="modal-customer" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Tambah Customer</h3>
+      <button class="modal-close" onclick="closeModal('modal-customer')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>ID Customer</label><input id="cust-id" placeholder="CUST-001"></div>
+        <div class="form-group"><label>Nama</label><input id="cust-nama" placeholder="Nama customer..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>No Telepon</label><input id="cust-telp" placeholder="08xx..."></div>
+        <div class="form-group"><label>Email</label><input id="cust-email" placeholder="email@..."></div>
+      </div>
+      <div class="form-row single">
+        <div class="form-group"><label>Alamat</label><textarea id="cust-alamat"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-customer')">Batal</button>
+      <button class="btn btn-primary" onclick="saveCustomer()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SALES ORDER -->
+<div id="modal-so" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Buat Sales Order</h3>
+      <button class="modal-close" onclick="closeModal('modal-so')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>ID SO</label><input id="so-id" placeholder="SO-001"></div>
+        <div class="form-group"><label>Tanggal</label><input id="so-tgl" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Customer</label><select id="so-customer" onchange="onChangeSOCustomer()"></select></div>
+        <div class="form-group"><label>No Telepon</label><input id="so-telp" readonly style="background:#f8fafc" placeholder="Otomatis terisi..."></div>
+      </div>
+      <div class="form-row single">
+        <div class="form-group"><label>Alamat Pengiriman</label><input id="so-alamat" readonly style="background:#f8fafc" placeholder="Otomatis terisi dari data customer..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Produk</label><select id="so-produk"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Jumlah Pesan</label><input id="so-jumlah" type="number" placeholder="0" oninput="calcSO()"></div>
+        <div class="form-group"><label>Harga Satuan (Rp)</label><input id="so-harga" type="number" placeholder="0" oninput="calcSO()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Total Harga (Rp)</label><input id="so-total" type="number" placeholder="0" readonly style="background:#f8fafc"></div>
+        <div class="form-group"><label>Status</label>
+          <select id="so-status"><option>Pending</option><option>Diproses</option><option>Selesai</option><option>Dibatalkan</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-so')">Batal</button>
+      <button class="btn btn-primary" onclick="saveSO()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NOTA PENJUALAN -->
+<div id="modal-nota-jual" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nota Penjualan</h3>
+      <button class="modal-close" onclick="closeModal('modal-nota-jual')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>No Nota</label><input id="nj-id" placeholder="NJ-001"></div>
+        <div class="form-group"><label>Tanggal</label><input id="nj-tgl" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Customer</label><select id="nj-customer"></select></div>
+        <div class="form-group"><label>Detail Produk</label><input id="nj-detail" placeholder="Contoh: Kaleng 250ml x 500 pcs"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Subtotal (Rp)</label><input id="nj-subtotal" type="number" placeholder="0" oninput="calcNotaJual()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Diskon (%)</label><input id="nj-diskon" type="number" placeholder="0" min="0" max="100" oninput="calcNotaJual()"></div>
+        <div class="form-group"><label>PPN 12% (Otomatis)</label><input id="nj-pajak" type="number" placeholder="0" readonly style="background:#f8fafc"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Total Bayar (Rp)</label><input id="nj-total" type="number" readonly style="background:#f8fafc"></div>
+        <div class="form-group"><label>Metode</label>
+          <select id="nj-metode"><option>Tunai</option><option>Transfer</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-nota-jual')">Batal</button>
+      <button class="btn btn-primary" onclick="saveNotaJual()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SLIP PEMBAYARAN -->
+<div id="modal-slip" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Slip Pembayaran</h3>
+      <button class="modal-close" onclick="closeModal('modal-slip')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>No Slip</label><input id="slip-id" placeholder="SLP-001"></div>
+        <div class="form-group"><label>Tanggal Pembayaran</label><input id="slip-tgl" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>No Sales Order</label><select id="slip-so" onchange="onChangeSlipSO()"></select></div>
+        <div class="form-group"><label>Nama Customer</label><input id="slip-customer" readonly style="background:#f8fafc" placeholder="Otomatis terisi..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Jumlah Bayar (Rp)</label><input id="slip-jumlah" type="number" placeholder="0"></div>
+        <div class="form-group"><label>Metode Pembayaran</label>
+          <select id="slip-metode"><option>Tunai</option><option>Transfer</option><option>Cek</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Status Pembayaran</label>
+          <select id="slip-status"><option>Lunas</option><option>Belum Lunas</option><option>Cicilan</option></select>
+        </div>
+        <div class="form-group"><label>Keterangan</label><input id="slip-ket" placeholder="Catatan..."></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-slip')">Batal</button>
+      <button class="btn btn-primary" onclick="saveSlip()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL KARYAWAN -->
+<div id="modal-karyawan" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Tambah Karyawan</h3>
+      <button class="modal-close" onclick="closeModal('modal-karyawan')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>ID Karyawan</label><input id="kar-id" placeholder="KAR-001"></div>
+        <div class="form-group"><label>Nama</label><input id="kar-nama" placeholder="Nama..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Jabatan</label>
+          <select id="kar-jabatan">
+            <option>Mandor</option><option>Bagian Pemotongan</option><option>Bagian Pencetakan Kaleng</option>
+            <option>Bagian Pembuatan Drat</option><option>Bagian Packing</option>
+          </select>
+        </div>
+        <div class="form-group"><label>No HP</label><input id="kar-hp" placeholder="08xx..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Upah Harian (Rp)</label><input id="kar-upah" type="number" placeholder="0"></div>
+        <div class="form-group"><label>Status</label>
+          <select id="kar-status"><option>Aktif</option><option>Tidak Aktif</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-karyawan')">Batal</button>
+      <button class="btn btn-primary" onclick="saveKaryawan()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GAJI -->
+<div id="modal-gaji" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Record Penggajian</h3>
+      <button class="modal-close" onclick="closeModal('modal-gaji')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>ID Record</label><input id="gaji-id" placeholder="GAJ-001"></div>
+        <div class="form-group"><label>Periode</label><input id="gaji-periode" placeholder="Mei 2026"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Karyawan</label><select id="gaji-karyawan"></select></div>
+        <div class="form-group"><label>Hari Kerja</label><input id="gaji-hari" type="number" placeholder="0" oninput="calcGaji()"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Upah Harian (Rp)</label><input id="gaji-upah" type="number" placeholder="0" oninput="calcGaji()"></div>
+        <div class="form-group"><label>Total Gaji (Rp)</label><input id="gaji-total" type="number" readonly style="background:#f8fafc"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Status</label>
+          <select id="gaji-status"><option>Dibayar</option><option>Belum Dibayar</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-gaji')">Batal</button>
+      <button class="btn btn-primary" onclick="saveGaji()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETAIL -->
+<div id="modal-detail" class="modal-overlay">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <h3 id="detail-title">Detail Data</h3>
+      <button class="modal-close" onclick="closeModal('modal-detail')">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="detail-body" class="detail-grid"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-detail')">Tutup</button>
+      <button class="btn btn-primary" onclick="printDetail()">Print</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== FIREBASE INIT =====
+const firebaseConfig = {
+  apiKey: "AIzaSyADaYygAlj54V3JNZO_jNHU5ULx8Ky8Vjs",
+  authDomain: "perusahaankaleng.firebaseapp.com",
+  databaseURL: "https://perusahaankaleng-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "perusahaankaleng",
+  storageBucket: "perusahaankaleng.firebasestorage.app",
+  messagingSenderId: "1041348123640",
+  appId: "1:1041348123640:web:de7731c9f1a0d1fac0d40d"
+};
+firebase.initializeApp(firebaseConfig);
+const rtdb = firebase.database();
+
+// ===== IN-MEMORY STORE (synced from Firebase) =====
+let currentPage = 'dashboard';
+const store = {
+  suppliers:{}, hargabahan:{}, pos:{}, sjs:{}, notabeli:{},
+  bahanbaku:{}, penerimaan:{}, produk:{}, boms:{},
+  produksi:{}, customers:{}, sos:{}, notajual:{},
+  karyawan:{}, gaji:{}, slips:{}
+};
+
+// Real-time listeners — setiap perubahan di Firebase langsung update UI
+Object.keys(store).forEach(key => {
+  rtdb.ref(key).on('value', snap => {
+    store[key] = snap.val() || {};
+    renderPage(currentPage);
+  });
+});
+
+// ===== DB HELPERS =====
+const DB = {
+  getAll: key => Object.values(store[key] || {}),
+  set:    (key, id, data)   => rtdb.ref(key).child(id).set(data),
+  del:    (key, id)         => rtdb.ref(key).child(id).remove(),
+  update: (key, id, data)   => rtdb.ref(key).child(id).update(data)
+};
+
+// ===== NAVIGATION =====
+const pageTitles = {
+  dashboard:'Dashboard', supplier:'Data Supplier', 'purchase-order':'Purchase Order',
+  'daftar-harga':'Daftar Harga Bahan Baku', 'surat-jalan':'Surat Jalan', 'nota-pembelian':'Nota Pembelian',
+  'bahan-baku':'Bahan Baku', penerimaan:'Penerimaan Barang', 'stok-produk':'Stok Produk Jadi',
+  bom:'Bill of Material', produksi:'Laporan Produksi',
+  customer:'Data Customer', 'sales-order':'Sales Order', 'nota-penjualan':'Nota Penjualan',
+  karyawan:'Data Karyawan', penggajian:'Penggajian'
+};
+
+function showPage(id) {
+  currentPage = id;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.getAttribute('onclick').includes("'"+id+"'")) n.classList.add('active');
+  });
+  document.getElementById('page-title').textContent = pageTitles[id] || id;
+  renderPage(id);
+}
+
+function renderPage(id) {
+  if (id === 'dashboard') renderDashboard();
+  else if (id === 'supplier') renderTable('suppliers', 'tbody-supplier', supplierRow);
+  else if (id === 'daftar-harga') { fillSelect('harga-supplier','suppliers','nama'); fillSelect('harga-bahan','bahanbaku','nama'); renderTable('hargabahan','tbody-harga',hargaRow); }
+  else if (id === 'purchase-order') { fillSelect('po-supplier', 'suppliers', 'nama'); fillSelect('po-bahan', 'bahanbaku', 'nama'); renderTable('pos', 'tbody-po', poRow); }
+  else if (id === 'surat-jalan') { fillSelect('sj-supplier','suppliers','nama'); fillSelect('sj-po','pos','id'); fillSelect('sj-bahan','bahanbaku','nama'); renderTable('sjs','tbody-sj',sjRow); }
+  else if (id === 'nota-pembelian') { fillSelect('nb-supplier', 'suppliers', 'nama'); fillSelect('nb-po', 'pos', 'id'); renderTable('notabeli', 'tbody-nota-beli', notaBeliRow); }
+  else if (id === 'bahan-baku') renderTable('bahanbaku', 'tbody-bb', bbRow);
+  else if (id === 'penerimaan') { fillSelect('pen-supplier', 'suppliers', 'nama'); fillSelect('pen-bahan', 'bahanbaku', 'nama'); renderTable('penerimaan', 'tbody-penerimaan', penerimaanRow); }
+  else if (id === 'stok-produk') renderTable('produk', 'tbody-produk', produkRow);
+  else if (id === 'bom') { fillSelect('bom-produk', 'produk', 'nama'); fillSelect('bom-bahan', 'bahanbaku', 'nama'); renderTable('boms', 'tbody-bom', bomRow); }
+  else if (id === 'produksi') { fillSelect('prd-produk', 'produk', 'nama'); renderTable('produksi', 'tbody-produksi', produksiRow); }
+  else if (id === 'customer') renderTable('customers', 'tbody-customer', customerRow);
+  else if (id === 'sales-order') { fillSelect('so-customer', 'customers', 'nama'); fillSelect('so-produk', 'produk', 'nama'); renderTable('sos', 'tbody-so', soRow); }
+  else if (id === 'nota-penjualan') { fillSelect('nj-customer', 'customers', 'nama'); renderTable('notajual', 'tbody-nota-jual', notaJualRow); }
+  else if (id === 'slip-pembayaran') { fillSelect('slip-so', 'sos', 'id'); renderTable('slips', 'tbody-slip', slipRow); }
+  else if (id === 'karyawan') renderTable('karyawan', 'tbody-karyawan', karyawanRow);
+  else if (id === 'penggajian') { fillSelect('gaji-karyawan', 'karyawan', 'nama'); renderTable('gaji', 'tbody-gaji', gajiRow); }
+}
+
+function fillSelect(selectId, key, labelField) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const data = DB.getAll(key);
+  sel.innerHTML = data.length
+    ? data.map(d => `<option value="${d.id}">${d[labelField]}</option>`).join('')
+    : '<option value="">-- Belum ada data --</option>';
+}
+
+function renderTable(key, tbodyId, rowFn) {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+  const data = DB.getAll(key);
+  tbody.innerHTML = data.length
+    ? data.map(rowFn).join('')
+    : `<tr><td colspan="20" class="empty"><div class="empty-icon">📭</div><p>Belum ada data</p></td></tr>`;
+}
+
+// ===== MODAL =====
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  const pos  = DB.getAll('pos');
+  const sos  = DB.getAll('sos');
+  const bbs  = DB.getAll('bahanbaku');
+  const prod = DB.getAll('produksi');
+
+  document.getElementById('stat-po').textContent   = pos.length;
+  document.getElementById('stat-so').textContent   = sos.length;
+  document.getElementById('stat-bb').textContent   = bbs.length;
+  document.getElementById('stat-prod').textContent = prod.length;
+
+  const recentPO = pos.slice(-5).reverse();
+  document.getElementById('dash-po-list').innerHTML = recentPO.length
+    ? recentPO.map(p => `<li><span>${p.id} — ${p.supplier}</span><span class="badge badge-${p.status==='Diterima'?'success':p.status==='Pending'?'warning':'info'}">${p.status}</span></li>`).join('')
+    : '<li style="color:#94a3b8">Belum ada PO</li>';
+
+  const recentSO = sos.slice(-5).reverse();
+  document.getElementById('dash-so-list').innerHTML = recentSO.length
+    ? recentSO.map(s => `<li><span>${s.id} — ${s.customer}</span><span class="badge badge-${s.status==='Selesai'?'success':s.status==='Pending'?'warning':'info'}">${s.status}</span></li>`).join('')
+    : '<li style="color:#94a3b8">Belum ada SO</li>';
+
+  document.getElementById('dash-stok-list').innerHTML = bbs.length
+    ? `<table><thead><tr><th>Bahan</th><th>Stok</th><th>Minimum</th><th>Status</th></tr></thead><tbody>${
+        bbs.map(b => {
+          const ok = parseInt(b.stok||0) >= parseInt(b.stokMin||0);
+          return `<tr><td>${b.nama}</td><td>${b.stok} ${b.satuan}</td><td>${b.stokMin} ${b.satuan}</td>
+            <td><span class="badge badge-${ok?'success':'danger'}">${ok?'Aman':'Stok Rendah'}</span></td></tr>`;
+        }).join('')
+      }</tbody></table>`
+    : '<div class="empty"><p>Belum ada data bahan baku</p></div>';
+}
+
+// ===== DETAIL VIEW =====
+const detailConfig = {
+  hargabahan: { title:'Detail Harga Bahan Baku', fields:[
+    {k:'id',l:'ID'},{k:'supplier',l:'Supplier'},{k:'bahan',l:'Bahan Baku'},
+    {k:'satuan',l:'Satuan'},{k:'harga',l:'Harga Satuan',rp:true},{k:'minOrder',l:'Minimum Order'},
+    {k:'tglBerlaku',l:'Tanggal Berlaku'},{k:'status',l:'Status Supplier',badge:true}
+  ]},
+  sjs: { title:'Detail Surat Jalan', fields:[
+    {k:'id',l:'No Surat Jalan'},{k:'tanggal',l:'Tanggal Kirim'},{k:'supplier',l:'Supplier'},
+    {k:'po',l:'No PO'},{k:'bahan',l:'Bahan Baku'},{k:'jumlah',l:'Jumlah Kirim'},
+    {k:'satuan',l:'Satuan'},{k:'alamat',l:'Alamat Tujuan',full:true},
+    {k:'penerima',l:'Nama Penerima'},{k:'ttd',l:'Tanda Tangan / Paraf'}
+  ]},
+  suppliers: { title:'Detail Supplier', fields:[
+    {k:'id',l:'ID Supplier'},{k:'nama',l:'Nama Perusahaan'},{k:'telp',l:'No Telepon'},
+    {k:'email',l:'Email'},{k:'alamat',l:'Alamat',full:true},{k:'status',l:'Status',badge:true}
+  ]},
+  pos: { title:'Detail Purchase Order', fields:[
+    {k:'id',l:'No PO'},{k:'tanggal',l:'Tanggal PO'},
+    {k:'supplier',l:'Nama Supplier'},{k:'alamatSupplier',l:'Alamat Supplier',full:true},
+    {k:'bahan',l:'Bahan Baku'},{k:'satuan',l:'Satuan'},
+    {k:'jumlah',l:'Jumlah Pesan'},{k:'harga',l:'Harga Satuan',rp:true},
+    {k:'total',l:'Total Harga',rp:true},{k:'tanggalKirim',l:'Tanggal Kirim'},
+    {k:'status',l:'Status',badge:true},{k:'ket',l:'Keterangan',full:true}
+  ]},
+  notabeli: { title:'Detail Nota Pembelian', fields:[
+    {k:'id',l:'No Nota'},{k:'tanggal',l:'Tanggal'},{k:'supplier',l:'Supplier'},
+    {k:'po',l:'No PO Referensi'},{k:'subtotal',l:'Subtotal',rp:true},{k:'diskon',l:'Diskon',rp:true},
+    {k:'pajak',l:'Pajak',rp:true},{k:'total',l:'Total',rp:true},
+    {k:'metode',l:'Metode Bayar'},{k:'status',l:'Status Bayar',badge:true}
+  ]},
+  bahanbaku: { title:'Detail Bahan Baku', fields:[
+    {k:'id',l:'ID Bahan'},{k:'nama',l:'Nama Bahan'},{k:'satuan',l:'Satuan'},
+    {k:'stok',l:'Stok Saat Ini'},{k:'stokMin',l:'Stok Minimum'},{k:'harga',l:'Harga/Satuan',rp:true}
+  ]},
+  penerimaan: { title:'Detail Penerimaan Barang', fields:[
+    {k:'id',l:'No Penerimaan'},{k:'tanggal',l:'Tanggal'},{k:'noSJ',l:'No Surat Jalan'},
+    {k:'noPO',l:'No PO Referensi'},{k:'supplier',l:'Supplier'},{k:'bahan',l:'Bahan Baku'},
+    {k:'jumlah',l:'Jumlah Diterima'},{k:'satuan',l:'Satuan'},
+    {k:'kondisi',l:'Kondisi Barang',badge:true},{k:'penerima',l:'Nama Penerima'},
+    {k:'petugas',l:'Petugas'},{k:'ket',l:'Keterangan',full:true}
+  ]},
+  produk: { title:'Detail Produk Jadi', fields:[
+    {k:'id',l:'ID Produk'},{k:'nama',l:'Nama Produk'},{k:'sku',l:'SKU'},
+    {k:'satuan',l:'Satuan'},{k:'stok',l:'Stok'},{k:'harga',l:'Harga Jual',rp:true}
+  ]},
+  boms: { title:'Detail Bill of Material', fields:[
+    {k:'id',l:'ID BOM'},{k:'produk',l:'Produk'},{k:'bahan',l:'Bahan Baku'},
+    {k:'jumlah',l:'Jumlah'},{k:'satuan',l:'Satuan'},{k:'versi',l:'Versi BOM'},{k:'tanggal',l:'Tanggal'}
+  ]},
+  produksi: { title:'Detail Laporan Produksi', fields:[
+    {k:'id',l:'ID Produksi'},{k:'tanggal',l:'Tanggal'},{k:'produk',l:'Produk'},
+    {k:'bomId',l:'BOM Digunakan'},{k:'operator',l:'Operator'},{k:'mesin',l:'Mesin'},
+    {k:'rencana',l:'Rencana Produksi'},{k:'hasil',l:'Hasil Produksi'},
+    {k:'cacat',l:'Jumlah Cacat'},{k:'status',l:'Status',badge:true},{k:'ket',l:'Keterangan',full:true}
+  ]},
+  customers: { title:'Detail Customer', fields:[
+    {k:'id',l:'ID Customer'},{k:'nama',l:'Nama Customer'},{k:'telp',l:'No Telepon'},
+    {k:'email',l:'Email'},{k:'alamat',l:'Alamat',full:true}
+  ]},
+  sos: { title:'Detail Sales Order', fields:[
+    {k:'id',l:'No SO'},{k:'tanggal',l:'Tanggal'},{k:'customer',l:'Customer'},
+    {k:'telp',l:'No Telepon'},{k:'alamat',l:'Alamat Pengiriman',full:true},
+    {k:'produk',l:'Produk'},{k:'jumlah',l:'Jumlah'},{k:'harga',l:'Harga Satuan',rp:true},
+    {k:'total',l:'Total',rp:true},{k:'status',l:'Status Order',badge:true}
+  ]},
+  notajual: { title:'Detail Nota Penjualan', fields:[
+    {k:'id',l:'No Nota'},{k:'tanggal',l:'Tanggal'},{k:'customer',l:'Customer'},
+    {k:'detailProduk',l:'Detail Produk',full:true},
+    {k:'subtotal',l:'Subtotal',rp:true},{k:'diskonPct',l:'Diskon'},{k:'diskon',l:'Diskon (Rp)',rp:true},
+    {k:'pajak',l:'PPN 12%',rp:true},{k:'total',l:'Total',rp:true},
+    {k:'metode',l:'Metode Bayar'},{k:'status',l:'Status Bayar',badge:true}
+  ]},
+  slips: { title:'Detail Slip Pembayaran', fields:[
+    {k:'id',l:'No Slip'},{k:'tanggal',l:'Tanggal Pembayaran'},{k:'so',l:'No Sales Order'},
+    {k:'customer',l:'Nama Customer'},{k:'jumlah',l:'Jumlah Bayar',rp:true},
+    {k:'metode',l:'Metode Pembayaran'},{k:'status',l:'Status Pembayaran',badge:true},
+    {k:'ket',l:'Keterangan',full:true}
+  ]},
+  karyawan: { title:'Detail Karyawan', fields:[
+    {k:'id',l:'ID Karyawan'},{k:'nama',l:'Nama Karyawan'},{k:'jabatan',l:'Jabatan'},
+    {k:'hp',l:'No HP'},{k:'upah',l:'Upah Harian',rp:true},{k:'status',l:'Status',badge:true}
+  ]},
+  gaji: { title:'Detail Penggajian', fields:[
+    {k:'id',l:'ID Gaji'},{k:'periode',l:'Periode'},{k:'karyawan',l:'Nama Karyawan'},
+    {k:'hari',l:'Hari Kerja'},{k:'upah',l:'Upah Harian',rp:true},
+    {k:'total',l:'Total Gaji',rp:true},{k:'status',l:'Status',badge:true}
+  ]}
+};
+let _detailKey = '', _detailId = '';
+function openDetail(key, id) {
+  const cfg = detailConfig[key];
+  const data = store[key]?.[id];
+  if (!cfg || !data) return;
+  _detailKey = key; _detailId = id;
+  document.getElementById('detail-title').textContent = cfg.title;
+  document.getElementById('detail-body').innerHTML = cfg.fields.map(f => {
+    let val = data[f.k];
+    if (val === undefined || val === null || val === '') val = '-';
+    let display = '';
+    if (f.rp && val !== '-') display = `<div class="detail-value">${fmtRp(val)}</div>`;
+    else if (f.badge && val !== '-') {
+      const color = val==='Aktif'||val==='Lunas'||val==='Selesai'||val==='Baik'||val==='Dibayar'||val==='Disetujui'||val==='Diterima'?'success':
+                    val==='Pending'||val==='Proses'||val==='Belum Lunas'||val==='Belum Dibayar'?'warning':
+                    val==='Ditolak'||val==='Rusak Total'||val==='Dibatalkan'?'danger':'info';
+      display = `<div class="detail-value"><span class="badge badge-${color}">${val}</span></div>`;
+    } else display = `<div class="detail-value">${val}</div>`;
+    return `<div class="detail-field${f.full?' col-span-2':''}" ${f.full?'style="grid-column:1/-1"':''}>
+      <label>${f.l}</label>${display}</div>`;
+  }).join('');
+  openModal('modal-detail');
+}
+
+function buildPrintHead(title) {
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${title}</title><style>
+    *{box-sizing:border-box;margin:0;padding:0}body{font-family:'Segoe UI',sans-serif;color:#1e293b;padding:24px}
+    .header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #2563eb;padding-bottom:12px;margin-bottom:20px}
+    .logo{width:40px;height:40px;background:#2563eb;border-radius:8px;display:flex;align-items:center;justify-content:center;color:white;font-size:20px;font-weight:700}
+    .header h1{font-size:18px;font-weight:700}.header p{font-size:12px;color:#64748b}
+    .doc-title{font-size:15px;font-weight:600;margin-bottom:4px;color:#2563eb}
+    .doc-date{font-size:12px;color:#64748b;margin-bottom:20px}
+    .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+    .field label{font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:3px}
+    .field .val{font-size:13px;border:1px solid #e2e8f0;border-radius:5px;padding:6px 10px;background:#f8fafc}
+    .full{grid-column:1/-1}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    th{background:#2563eb;color:white;padding:8px 10px;text-align:left;font-weight:600}
+    td{padding:7px 10px;border-bottom:1px solid #e2e8f0}tr:nth-child(even) td{background:#f8fafc}
+    .badge{padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+    .s{background:#dcfce7;color:#166534}.w{background:#fef9c3;color:#854d0e}.d{background:#fee2e2;color:#991b1b}.i{background:#cffafe;color:#155e75}
+    .footer{margin-top:24px;border-top:1px solid #e2e8f0;padding-top:10px;font-size:11px;color:#94a3b8;display:flex;justify-content:space-between}
+    @media print{button{display:none!important}}
+  </style></head><body>
+  <div class="header"><div class="logo">A</div><div><h1>Adi Karya</h1><p>Perusahaan Manufaktur Kaleng</p></div></div>`;
+}
+
+function badgeClass(val) {
+  if(['Aktif','Lunas','Selesai','Baik','Dibayar','Disetujui','Diterima'].includes(val)) return 's';
+  if(['Pending','Proses','Belum Lunas','Belum Dibayar'].includes(val)) return 'w';
+  if(['Ditolak','Rusak Total','Dibatalkan'].includes(val)) return 'd';
+  return 'i';
+}
+
+function printDetail() {
+  const cfg = detailConfig[_detailKey];
+  const data = store[_detailKey]?.[_detailId];
+  if (!cfg || !data) return;
+  const now = new Date().toLocaleString('id-ID');
+  let html = buildPrintHead(cfg.title);
+  html += `<div class="doc-title">${cfg.title}</div><div class="doc-date">Dicetak: ${now}</div>`;
+  html += `<div class="detail-grid">`;
+  cfg.fields.forEach(f => {
+    let val = data[f.k];
+    if (val === undefined || val === null || val === '') val = '-';
+    let display = val;
+    if (f.rp && val !== '-') display = fmtRp(val);
+    if (f.badge && val !== '-') display = `<span class="badge ${badgeClass(val)}">${val}</span>`;
+    html += `<div class="field${f.full?' full':''}"><label>${f.l}</label><div class="val">${display}</div></div>`;
+  });
+  html += `</div>`;
+  html += `<div class="footer"><span>Adi Karya © ${new Date().getFullYear()}</span><span>Dokumen ini dicetak secara otomatis dari sistem</span></div>`;
+  html += `</body></html>`;
+  const w = window.open('','_blank','width=800,height=600');
+  w.document.write(html); w.document.close();
+  setTimeout(() => w.print(), 400);
+}
+
+function printBulk() {
+  const key = currentPage === 'purchase-order' ? 'pos'
+    : currentPage === 'nota-pembelian' ? 'notabeli'
+    : currentPage === 'bahan-baku' ? 'bahanbaku'
+    : currentPage === 'stok-produk' ? 'produk'
+    : currentPage === 'sales-order' ? 'sos'
+    : currentPage === 'nota-penjualan' ? 'notajual'
+    : currentPage;
+  const cfg = detailConfig[key];
+  if (!cfg) return alert('Halaman ini tidak mendukung print.');
+  const items = DB.getAll(key);
+  if (!items.length) return alert('Tidak ada data untuk dicetak.');
+  const now = new Date().toLocaleString('id-ID');
+  let html = buildPrintHead(cfg.title);
+  html += `<div class="doc-title">${cfg.title} — Semua Data (${items.length} record)</div><div class="doc-date">Dicetak: ${now}</div>`;
+  const cols = cfg.fields.filter(f => !f.full);
+  html += `<table><thead><tr>${cols.map(f=>`<th>${f.l}</th>`).join('')}</tr></thead><tbody>`;
+  items.forEach(d => {
+    html += `<tr>${cols.map(f => {
+      let val = d[f.k]; if (val === undefined || val === null || val === '') val = '-';
+      if (f.rp && val !== '-') return `<td>${fmtRp(val)}</td>`;
+      if (f.badge && val !== '-') return `<td><span class="badge ${badgeClass(val)}">${val}</span></td>`;
+      return `<td>${val}</td>`;
+    }).join('')}</tr>`;
+  });
+  html += `</tbody></table>`;
+  html += `<div class="footer"><span>Adi Karya © ${new Date().getFullYear()}</span><span>Total: ${items.length} data</span></div>`;
+  html += `</body></html>`;
+  const w = window.open('','_blank','width=900,height=700');
+  w.document.write(html); w.document.close();
+  setTimeout(() => w.print(), 400);
+}
+
+// ===== AUTO-FILL HELPERS =====
+function onChangePOSupplier() {
+  const sup = store.suppliers[v('po-supplier')];
+  sv('po-alamat-supplier', sup?.alamat || '');
+}
+function onChangePOBahan() {
+  const bahanId = v('po-bahan');
+  const bb = store.bahanbaku[bahanId] || Object.values(store.bahanbaku||{}).find(b => b.id === bahanId);
+  const satuan = bb?.satuan || '';
+  sv('po-satuan', satuan);
+  calcPOTotal();
+}
+function calcPOTotal() {
+  sv('po-total', parseInt(v('po-jumlah')||0) * parseInt(v('po-harga')||0));
+}
+function onChangeSJSupplier() { /* supplier nama auto via select text */ }
+function onChangeSJBahan() {
+  const bahanId = v('sj-bahan');
+  const bb = store.bahanbaku[bahanId] || Object.values(store.bahanbaku||{}).find(b => b.id === bahanId);
+  sv('sj-satuan', bb?.satuan || '');
+}
+function onChangeHargaSupplier() { /* supplier nama auto via select text */ }
+function onChangeHargaBahan() {
+  const bahanId = v('harga-bahan');
+  const bb = store.bahanbaku[bahanId] || Object.values(store.bahanbaku||{}).find(b => b.id === bahanId);
+  sv('harga-satuan', bb?.satuan || '');
+}
+function onChangePenBahan() {
+  const bahanId = v('pen-bahan');
+  const bb = store.bahanbaku[bahanId] || Object.values(store.bahanbaku||{}).find(b => b.id === bahanId);
+  sv('pen-satuan', bb?.satuan || '');
+}
+function onChangePrdProduk() {
+  const produkId = v('prd-produk');
+  // filter BOM select hanya yang sesuai produk
+  const sel = document.getElementById('prd-bom');
+  if (!sel) return;
+  const boms = Object.values(store.boms||{}).filter(b => b.produkId === produkId || !produkId);
+  sel.innerHTML = boms.length
+    ? boms.map(b => `<option value="${b.id}">${b.id} - v${b.versi||'1'}</option>`).join('')
+    : '<option value="">-- Tidak ada BOM --</option>';
+}
+function onChangeSOCustomer() {
+  const cust = store.customers[v('so-customer')];
+  sv('so-telp', cust?.telp || '');
+  sv('so-alamat', cust?.alamat || '');
+}
+function onChangeSlipSO() {
+  const so = store.sos[v('slip-so')];
+  sv('slip-customer', so ? (so.customer || '') : '');
+  if (so?.total) sv('slip-jumlah', so.total);
+}
+
+// ===== ROW RENDERERS =====
+function hargaRow(h) {
+  const ok = h.status === 'Aktif';
+  return `<tr><td>${h.id}</td><td>${h.supplier}</td><td>${h.bahan}</td><td>${h.satuan||store.bahanbaku[h.bahanId]?.satuan||'-'}</td>
+    <td>${fmtRp(h.harga)}</td><td>${h.minOrder||0}</td><td>${h.tglBerlaku||'-'}</td>
+    <td><span class="badge badge-${ok?'success':'gray'}">${h.status}</span></td>
+    <td style="display:flex;gap:6px">
+      <button class="btn btn-sm btn-info" onclick="openDetail('hargabahan','${h.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('hargabahan','${h.id}')">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delItem('hargabahan','${h.id}','daftar-harga')">Hapus</button>
+    </td></tr>`;
+}
+function sjRow(s) {
+  return `<tr><td>${s.id}</td><td>${s.tanggal}</td><td>${s.supplier}</td><td>${s.po||'-'}</td>
+    <td>${s.bahan}</td><td>${s.jumlah}</td><td>${s.satuan||store.bahanbaku[s.bahanId]?.satuan||'-'}</td><td>${s.penerima||'-'}</td>
+    <td style="display:flex;gap:6px">
+      <button class="btn btn-sm btn-info" onclick="openDetail('sjs','${s.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('sjs','${s.id}')">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delItem('sjs','${s.id}','surat-jalan')">Hapus</button>
+    </td></tr>`;
+}
+function supplierRow(s) {
+  return `<tr><td>${s.id}</td><td>${s.nama}</td><td>${s.telp}</td><td>${s.alamat}</td>
+    <td><span class="badge badge-${s.status==='Aktif'?'success':'gray'}">${s.status}</span></td>
+    <td style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-info" onclick="openDetail('suppliers','${s.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('suppliers','${s.id}')">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delItem('suppliers','${s.id}','supplier')">Hapus</button>
+    </td></tr>`;
+}
+function poRow(p) {
+  const total = fmtRp(parseInt(p.jumlah||0)*parseInt(p.harga||0));
+  const badgeClass = p.status==='Disetujui'?'success': p.status==='Pending'?'warning': p.status==='Ditolak'?'danger': p.status==='Diterima'?'info':'gray';
+  const aksiBtn = p.status==='Pending'
+    ? `<button class="btn btn-sm btn-success" onclick="approvePO('${p.id}')">Setujui</button>
+       <button class="btn btn-sm btn-danger"  onclick="rejectPO('${p.id}')">Tolak</button>`
+    : p.status==='Disetujui'
+    ? `<button class="btn btn-sm btn-danger" onclick="rejectPO('${p.id}')">Tolak</button>`
+    : p.status==='Ditolak'
+    ? `<button class="btn btn-sm btn-success" onclick="approvePO('${p.id}')">Setujui</button>`
+    : '';
+  return `<tr>
+    <td>${p.id}</td><td>${p.tanggal}</td><td>${p.supplier}</td><td>${p.bahan}</td>
+    <td>${p.satuan||store.bahanbaku[p.bahanId]?.satuan||'-'}</td><td>${p.jumlah}</td><td>${fmtRp(p.total||parseInt(p.jumlah||0)*parseInt(p.harga||0))}</td>
+    <td>${p.tanggalKirim||'-'}</td>
+    <td><span class="badge badge-${badgeClass}">${p.status}</span></td>
+    <td style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-info" onclick="openDetail('pos','${p.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('pos','${p.id}')">Edit</button>
+      ${aksiBtn}
+      <button class="btn btn-sm btn-danger" onclick="delItem('pos','${p.id}','purchase-order')">Hapus</button>
+    </td></tr>`;
+}
+
+function approvePO(id) {
+  DB.update('pos', id, { status: 'Disetujui' });
+}
+function rejectPO(id) {
+  if (!confirm('Tolak Purchase Order ini?')) return;
+  DB.update('pos', id, { status: 'Ditolak' });
+}
+function notaBeliRow(n) {
+  const lunas = n.status === 'Lunas';
+  const aksi = lunas
+    ? ''
+    : `<button class="btn btn-sm btn-success" onclick="lunasNotaBeli('${n.id}')">Lunasi</button> `;
+  return `<tr><td>${n.id}</td><td>${n.tanggal}</td><td>${n.supplier}</td>
+    <td>${fmtRp(n.subtotal)}</td><td>${fmtRp(n.diskon)}</td><td>${fmtRp(n.pajak)}</td>
+    <td>${fmtRp(n.total)}</td><td>${n.metode}</td>
+    <td><span class="badge badge-${lunas?'success':'warning'}">${lunas?'Lunas':'Belum Lunas'}</span></td>
+    <td style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-info" onclick="openDetail('notabeli','${n.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('notabeli','${n.id}')">Edit</button>
+      ${aksi}<button class="btn btn-sm btn-danger" onclick="delItem('notabeli','${n.id}','nota-pembelian')">Hapus</button>
+    </td></tr>`;
+}
+function bbRow(b) {
+  const ok = parseInt(b.stok) >= parseInt(b.stokMin);
+  return `<tr><td>${b.id}</td><td>${b.nama}</td><td>${b.satuan}</td><td>${b.stok}</td>
+    <td>${b.stokMin}</td><td>${fmtRp(b.harga)}</td>
+    <td><span class="badge badge-${ok?'success':'danger'}">${ok?'Aman':'Rendah'}</span></td>
+    <td style="display:flex;gap:6px">
+      <button class="btn btn-sm btn-info" onclick="openDetail('bahanbaku','${b.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('bahanbaku','${b.id}')">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delItem('bahanbaku','${b.id}','bahan-baku')">Hapus</button>
+    </td></tr>`;
+}
+function penerimaanRow(p) {
+  return `<tr><td>${p.id}</td><td>${p.tanggal}</td><td>${p.noSJ||'-'}</td><td>${p.supplier}</td><td>${p.bahan}</td>
+    <td>${p.jumlah}</td>
+    <td><span class="badge badge-${p.kondisi==='Baik'?'success':'danger'}">${p.kondisi}</span></td>
+    <td>${p.penerima||'-'}</td><td>${p.petugas}</td>
+    <td style="display:flex;gap:6px">
+      <button class="btn btn-sm btn-info" onclick="openDetail('penerimaan','${p.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('penerimaan','${p.id}')">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delItem('penerimaan','${p.id}','penerimaan')">Hapus</button>
+    </td></tr>`;
+}
+function produkRow(p) {
+  return `<tr><td>${p.id}</td><td>${p.nama}</td><td>${p.sku}</td><td>${p.satuan}</td>
+    <td>${p.stok}</td><td>${fmtRp(p.harga)}</td>
+    <td style="display:flex;gap:6px">
+      <button class="btn btn-sm btn-info" onclick="openDetail('produk','${p.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('produk','${p.id}')">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delItem('produk','${p.id}','stok-produk')">Hapus</button>
+    </td></tr>`;
+}
+function bomRow(b) {
+  return `<tr><td>${b.id}</td><td>${b.produk}</td><td>${b.bahan}</td><td>${b.jumlah}</td>
+    <td>${b.satuan||'-'}</td><td>${b.versi}</td><td>${b.tanggal}</td>
+    <td style="display:flex;gap:6px">
+      <button class="btn btn-sm btn-info" onclick="openDetail('boms','${b.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('boms','${b.id}')">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delItem('boms','${b.id}','bom')">Hapus</button>
+    </td></tr>`;
+}
+function produksiRow(p) {
+  return `<tr><td>${p.id}</td><td>${p.tanggal}</td><td>${p.produk}</td>
+    <td>${p.rencana}</td><td>${p.hasil}</td><td>${p.cacat}</td><td>${p.operator}</td>
+    <td><span class="badge badge-${p.status==='Selesai'?'success':p.status==='Proses'?'warning':'gray'}">${p.status}</span></td>
+    <td style="display:flex;gap:6px">
+      <button class="btn btn-sm btn-info" onclick="openDetail('produksi','${p.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('produksi','${p.id}')">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delItem('produksi','${p.id}','produksi')">Hapus</button>
+    </td></tr>`;
+}
+function customerRow(c) {
+  return `<tr><td>${c.id}</td><td>${c.nama}</td><td>${c.telp}</td><td>${c.alamat}</td>
+    <td style="display:flex;gap:6px">
+      <button class="btn btn-sm btn-info" onclick="openDetail('customers','${c.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('customers','${c.id}')">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delItem('customers','${c.id}','customer')">Hapus</button>
+    </td></tr>`;
+}
+function soRow(s) {
+  const badgeClass = s.status==='Selesai'?'success': s.status==='Pending'?'warning': s.status==='Dibatalkan'?'danger':'info';
+  const aksiBtn = s.status==='Pending' || s.status==='Diproses'
+    ? `<button class="btn btn-sm btn-success" onclick="completeSO('${s.id}')">Selesai</button>
+       <button class="btn btn-sm btn-outline" onclick="cancelSO('${s.id}')">Batal</button>`
+    : '';
+  const notaId  = 'NJ-' + s.id;
+  const notaAda = !!store.notajual[notaId];
+  const notaBtn = notaAda
+    ? `<button class="btn btn-sm btn-info" onclick="showPage('nota-penjualan');setTimeout(()=>editItem('notajual','${notaId}'),300)">Lihat Nota</button>`
+    : s.status === 'Selesai'
+      ? `<button class="btn btn-sm btn-success" onclick="buatNotaDariSO('${s.id}')">Buat Nota</button>`
+      : '';
+  return `<tr>
+    <td>${s.id}</td><td>${s.tanggal}</td><td>${s.customer}</td><td>${s.produk}</td>
+    <td>${s.jumlah}</td><td>${fmtRp(s.total)}</td>
+    <td><span class="badge badge-${badgeClass}">${s.status}</span></td>
+    <td style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-secondary" onclick="openDetail('sos','${s.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('sos','${s.id}')">Edit</button>
+      ${notaBtn}${aksiBtn}
+      <button class="btn btn-sm btn-danger" onclick="delItem('sos','${s.id}','sales-order')">Hapus</button>
+    </td></tr>`;
+}
+
+function buatNotaDariSO(soId) {
+  const so = store.sos[soId];
+  if (!so) return;
+  const notaId = 'NJ-' + soId;
+  if (store.notajual[notaId]) {
+    // Nota sudah ada, buka saja
+    showPage('nota-penjualan');
+    setTimeout(() => editItem('notajual', notaId), 300);
+    return;
+  }
+  // Pre-fill form nota dari data SO
+  showPage('nota-penjualan');
+  setTimeout(() => {
+    fillSelect('nj-customer','customers','nama');
+    const modal = document.getElementById('modal-nota-jual');
+    if (!modal) return;
+    modal.querySelectorAll('input,textarea').forEach(el => el.value = '');
+    modal.querySelectorAll('select').forEach(el => el.selectedIndex = 0);
+    sv('nj-id', notaId);
+    sv('nj-tgl', so.tanggal || new Date().toISOString().slice(0,10));
+    sv('nj-customer', so.customerId || findId('customers','nama',so.customer));
+    sv('nj-detail', so.produk + ' x ' + so.jumlah + ' unit');
+    sv('nj-subtotal', so.total || 0);
+    sv('nj-diskon', 0); // 0%
+    calcNotaJual();
+    sv('nj-metode', 'Transfer');
+    // simpan soId agar tersimpan di record
+    document.getElementById('nj-id').dataset.soId = soId;
+    openModal('modal-nota-jual');
+  }, 300);
+}
+function completeSO(soId) {
+  const so = store.sos[soId];
+  if (!so) return;
+  const produkId = so.produkId;
+  const jumlah   = parseInt(so.jumlah || 0);
+  // Cek stok
+  if (produkId && store.produk[produkId]) {
+    const stokSaat = parseInt(store.produk[produkId].stok || 0);
+    if (stokSaat < jumlah) {
+      return alert(`⚠️ Stok tidak cukup!\nStok tersedia: ${stokSaat} — Dibutuhkan: ${jumlah}`);
+    }
+    DB.update('produk', produkId, { stok: stokSaat - jumlah });
+  }
+  DB.update('sos', soId, { status: 'Selesai' });
+}
+function cancelSO(soId) {
+  if (!confirm('Batalkan Sales Order ini?')) return;
+  DB.update('sos', soId, { status: 'Dibatalkan' });
+}
+function lunasNotaBeli(id) {
+  if (!confirm('Tandai nota ini sebagai Lunas?')) return;
+  DB.update('notabeli', id, { status: 'Lunas' });
+  // Update PO terkait menjadi Diterima
+  const nota = store.notabeli[id];
+  if (nota?.poId && store.pos[nota.poId]) {
+    DB.update('pos', nota.poId, { status: 'Diterima' });
+  }
+}
+function lunasNotaJual(id) {
+  if (!confirm('Tandai nota ini sebagai Lunas?')) return;
+  DB.update('notajual', id, { status: 'Lunas' });
+}
+function bayarGaji(id) {
+  if (!confirm('Tandai gaji ini sebagai Sudah Dibayar?')) return;
+  DB.update('gaji', id, { status: 'Dibayar' });
+}
+function notaJualRow(n) {
+  const lunas = n.status === 'Lunas';
+  const aksi = lunas ? ''
+    : `<button class="btn btn-sm btn-success" onclick="lunasNotaJual('${n.id}')">Lunasi</button> `;
+  const soLink = n.soId
+    ? `<span class="badge badge-info" style="cursor:pointer" onclick="showPage('sales-order')" title="Dari SO ${n.soId}">${n.soId}</span>`
+    : `<span class="badge badge-gray">Manual</span>`;
+  return `<tr>
+    <td>${n.id}</td><td>${soLink}</td><td>${n.tanggal}</td><td>${n.customer}</td>
+    <td>${n.detailProduk||'-'}</td><td>${fmtRp(n.subtotal)}</td><td>${fmtRp(n.total)}</td><td>${n.metode}</td>
+    <td><span class="badge badge-${lunas?'success':'warning'}">${lunas?'Lunas':'Belum Lunas'}</span></td>
+    <td style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-info" onclick="openDetail('notajual','${n.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('notajual','${n.id}')">Edit</button>
+      ${aksi}<button class="btn btn-sm btn-danger" onclick="delItem('notajual','${n.id}','nota-penjualan')">Hapus</button>
+    </td></tr>`;
+}
+function karyawanRow(k) {
+  return `<tr><td>${k.id}</td><td>${k.nama}</td><td>${k.jabatan}</td><td>${k.hp}</td>
+    <td>${fmtRp(k.upah)}</td>
+    <td><span class="badge badge-${k.status==='Aktif'?'success':'gray'}">${k.status}</span></td>
+    <td style="display:flex;gap:6px">
+      <button class="btn btn-sm btn-info" onclick="openDetail('karyawan','${k.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('karyawan','${k.id}')">Edit</button>
+      <button class="btn btn-sm btn-danger" onclick="delItem('karyawan','${k.id}','karyawan')">Hapus</button>
+    </td></tr>`;
+}
+function gajiRow(g) {
+  const dibayar = g.status === 'Dibayar';
+  const aksi = dibayar
+    ? ''
+    : `<button class="btn btn-sm btn-success" onclick="bayarGaji('${g.id}')">Bayar</button> `;
+  return `<tr><td>${g.id}</td><td>${g.periode}</td><td>${g.karyawan}</td>
+    <td>${g.hari}</td><td>${fmtRp(g.upah)}</td><td>${fmtRp(g.total)}</td>
+    <td><span class="badge badge-${dibayar?'success':'warning'}">${dibayar?'Sudah Dibayar':'Belum Dibayar'}</span></td>
+    <td style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-info" onclick="openDetail('gaji','${g.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('gaji','${g.id}')">Edit</button>
+      ${aksi}<button class="btn btn-sm btn-danger" onclick="delItem('gaji','${g.id}','penggajian')">Hapus</button>
+    </td></tr>`;
+}
+
+function slipRow(s) {
+  const lunas = s.status === 'Lunas';
+  return `<tr>
+    <td>${s.id}</td><td>${s.tanggal}</td><td>${s.so||'-'}</td><td>${s.customer||'-'}</td>
+    <td>${fmtRp(s.jumlah)}</td><td>${s.metode}</td>
+    <td><span class="badge badge-${lunas?'success':s.status==='Cicilan'?'warning':'gray'}">${s.status}</span></td>
+    <td style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-sm btn-info" onclick="openDetail('slips','${s.id}')">Detail</button>
+      <button class="btn btn-sm btn-outline" onclick="editItem('slips','${s.id}')">Edit</button>
+      <button class="btn btn-sm btn-secondary" onclick="printOne('slips','${s.id}',slipRow,'Slip Pembayaran')">Print</button>
+      <button class="btn btn-sm btn-danger" onclick="delItem('slips','${s.id}','slip-pembayaran')">Hapus</button>
+    </td></tr>`;
+}
+
+// ===== EDIT =====
+function newItem(modalId) {
+  const modal = document.getElementById(modalId);
+  if (!modal) return;
+  // isi dulu opsi select sesuai modal
+  if (modalId==='modal-po')        { fillSelect('po-supplier','suppliers','nama'); fillSelect('po-bahan','bahanbaku','nama'); }
+  if (modalId==='modal-sj')        { fillSelect('sj-supplier','suppliers','nama'); fillSelect('sj-po','pos','id'); fillSelect('sj-bahan','bahanbaku','nama'); }
+  if (modalId==='modal-harga')     { fillSelect('harga-supplier','suppliers','nama'); fillSelect('harga-bahan','bahanbaku','nama'); }
+  if (modalId==='modal-nota-beli') { fillSelect('nb-supplier','suppliers','nama'); fillSelect('nb-po','pos','id'); }
+  if (modalId==='modal-penerimaan'){ fillSelect('pen-supplier','suppliers','nama'); fillSelect('pen-bahan','bahanbaku','nama'); fillSelect('pen-nosj','sjs','id'); fillSelect('pen-nopo','pos','id'); }
+  if (modalId==='modal-bom')       { fillSelect('bom-produk','produk','nama'); fillSelect('bom-bahan','bahanbaku','nama'); }
+  if (modalId==='modal-produksi')  { fillSelect('prd-produk','produk','nama'); fillSelect('prd-bom','boms','id'); }
+  if (modalId==='modal-so')        { fillSelect('so-customer','customers','nama'); fillSelect('so-produk','produk','nama'); }
+  if (modalId==='modal-slip')      { fillSelect('slip-so','sos','id'); }
+  if (modalId==='modal-nota-jual') { fillSelect('nj-customer','customers','nama'); }
+  if (modalId==='modal-gaji')      { fillSelect('gaji-karyawan','karyawan','nama'); }
+  // reset semua field
+  modal.querySelectorAll('input, textarea').forEach(el => el.value = '');
+  modal.querySelectorAll('select').forEach(el => el.selectedIndex = 0);
+  // jalankan auto-fill berdasarkan pilihan pertama
+  if (modalId==='modal-po')         { onChangePOSupplier(); onChangePOBahan(); }
+  if (modalId==='modal-sj')         { onChangeSJBahan(); }
+  if (modalId==='modal-harga')      { onChangeHargaBahan(); }
+  if (modalId==='modal-penerimaan') { onChangePenBahan(); }
+  if (modalId==='modal-produksi')   { onChangePrdProduk(); }
+  if (modalId==='modal-so')         { onChangeSOCustomer(); }
+  if (modalId==='modal-slip')       { onChangeSlipSO(); }
+  openModal(modalId);
+}
+function sv(id, val) {
+  const el = document.getElementById(id);
+  if (el && val !== undefined && val !== null) el.value = val;
+}
+function findId(key, nameField, name) { return Object.values(store[key]||{}).find(d => d[nameField] === name)?.id || ''; }
+
+function editItem(key, id) {
+  const d = store[key]?.[id];
+  if (!d) return;
+  switch(key) {
+    case 'hargabahan':
+      fillSelect('harga-supplier','suppliers','nama'); fillSelect('harga-bahan','bahanbaku','nama');
+      sv('harga-id',d.id); sv('harga-supplier',d.supplierId||findId('suppliers','nama',d.supplier));
+      sv('harga-bahan',d.bahanId||findId('bahanbaku','nama',d.bahan));
+      sv('harga-satuan',d.satuan); sv('harga-harga',d.harga); sv('harga-min',d.minOrder);
+      sv('harga-tgl',d.tglBerlaku); sv('harga-status',d.status);
+      openModal('modal-harga'); break;
+
+    case 'sjs':
+      fillSelect('sj-supplier','suppliers','nama'); fillSelect('sj-po','pos','id'); fillSelect('sj-bahan','bahanbaku','nama');
+      sv('sj-id',d.id); sv('sj-tgl',d.tanggal);
+      sv('sj-supplier',d.supplierId||findId('suppliers','nama',d.supplier));
+      sv('sj-po',d.po);
+      sv('sj-bahan',d.bahanId||findId('bahanbaku','nama',d.bahan)); onChangeSJBahan();
+      sv('sj-satuan',d.satuan||store.bahanbaku[d.bahanId]?.satuan||'');
+      sv('sj-jumlah',d.jumlah); sv('sj-alamat',d.alamat); sv('sj-penerima',d.penerima); sv('sj-ttd',d.ttd);
+      openModal('modal-sj'); break;
+
+    case 'suppliers':
+      sv('sup-id',d.id); sv('sup-nama',d.nama); sv('sup-telp',d.telp);
+      sv('sup-email',d.email); sv('sup-alamat',d.alamat); sv('sup-status',d.status);
+      openModal('modal-supplier'); break;
+
+    case 'pos':
+      fillSelect('po-supplier','suppliers','nama'); fillSelect('po-bahan','bahanbaku','nama');
+      sv('po-id',d.id); sv('po-tgl',d.tanggal);
+      sv('po-supplier', d.supplierId||findId('suppliers','nama',d.supplier)); onChangePOSupplier();
+      sv('po-alamat-supplier', d.alamatSupplier||store.suppliers[d.supplierId]?.alamat||'');
+      sv('po-bahan', d.bahanId||findId('bahanbaku','nama',d.bahan)); onChangePOBahan();
+      sv('po-satuan', d.satuan||store.bahanbaku[d.bahanId]?.satuan||'');
+      sv('po-jumlah',d.jumlah); sv('po-harga',d.harga); sv('po-total',d.total);
+      sv('po-tgl-kirim',d.tanggalKirim); sv('po-status',d.status); sv('po-ket',d.ket);
+      openModal('modal-po'); break;
+
+    case 'notabeli':
+      fillSelect('nb-supplier','suppliers','nama'); fillSelect('nb-po','pos','id');
+      sv('nb-id',d.id); sv('nb-tgl',d.tanggal);
+      sv('nb-supplier', findId('suppliers','nama',d.supplier));
+      sv('nb-po', d.poId || d.po);
+      sv('nb-subtotal',d.subtotal); sv('nb-diskon',d.diskon||0);
+      calcNotaBeli();
+      sv('nb-metode',d.metode); sv('nb-status',d.status);
+      openModal('modal-nota-beli'); break;
+
+    case 'bahanbaku':
+      sv('bb-id',d.id); sv('bb-nama',d.nama); sv('bb-satuan',d.satuan);
+      sv('bb-stok',d.stok); sv('bb-stok-min',d.stokMin); sv('bb-harga',d.harga);
+      openModal('modal-bb'); break;
+
+    case 'penerimaan':
+      fillSelect('pen-supplier','suppliers','nama'); fillSelect('pen-bahan','bahanbaku','nama');
+      fillSelect('pen-nosj','sjs','id'); fillSelect('pen-nopo','pos','id');
+      sv('pen-id',d.id); sv('pen-tgl',d.tanggal);
+      sv('pen-nosj', d.noSJ||findId('sjs','id',d.noSJ));
+      sv('pen-nopo', d.noPO||findId('pos','id',d.noPO));
+      sv('pen-supplier', d.supplierId||findId('suppliers','nama',d.supplier));
+      sv('pen-bahan', d.bahanId||findId('bahanbaku','nama',d.bahan)); onChangePenBahan();
+      sv('pen-satuan', d.satuan||store.bahanbaku[d.bahanId]?.satuan||'');
+      sv('pen-jumlah',d.jumlah); sv('pen-kondisi',d.kondisi);
+      sv('pen-petugas',d.petugas); sv('pen-penerima',d.penerima); sv('pen-ket',d.ket);
+      openModal('modal-penerimaan'); break;
+
+    case 'produk':
+      sv('prod-id',d.id); sv('prod-nama',d.nama); sv('prod-sku',d.sku);
+      sv('prod-satuan',d.satuan); sv('prod-stok',d.stok); sv('prod-harga',d.harga);
+      openModal('modal-produk'); break;
+
+    case 'boms':
+      fillSelect('bom-produk','produk','nama'); fillSelect('bom-bahan','bahanbaku','nama');
+      sv('bom-id',d.id);
+      sv('bom-produk', d.produkId || findId('produk','nama',d.produk));
+      sv('bom-bahan',  d.bahanId  || findId('bahanbaku','nama',d.bahan));
+      sv('bom-jumlah',d.jumlah); sv('bom-versi',d.versi); sv('bom-tgl',d.tanggal);
+      openModal('modal-bom'); break;
+
+    case 'produksi':
+      fillSelect('prd-produk','produk','nama'); fillSelect('prd-bom','boms','id');
+      sv('prd-id',d.id); sv('prd-tgl',d.tanggal);
+      sv('prd-produk', d.produkId || findId('produk','nama',d.produk)); onChangePrdProduk();
+      sv('prd-bom', d.bomId||'');
+      sv('prd-operator',d.operator); sv('prd-mesin',d.mesin);
+      sv('prd-rencana',d.rencana); sv('prd-hasil',d.hasil);
+      sv('prd-cacat',d.cacat); sv('prd-status',d.status); sv('prd-ket',d.ket);
+      openModal('modal-produksi'); break;
+
+    case 'customers':
+      sv('cust-id',d.id); sv('cust-nama',d.nama); sv('cust-telp',d.telp);
+      sv('cust-email',d.email); sv('cust-alamat',d.alamat);
+      openModal('modal-customer'); break;
+
+    case 'sos':
+      fillSelect('so-customer','customers','nama'); fillSelect('so-produk','produk','nama');
+      sv('so-id',d.id); sv('so-tgl',d.tanggal);
+      sv('so-customer', d.customerId || findId('customers','nama',d.customer)); onChangeSOCustomer();
+      sv('so-telp', d.telp||store.customers[d.customerId]?.telp||'');
+      sv('so-alamat', d.alamat||store.customers[d.customerId]?.alamat||'');
+      sv('so-produk',   d.produkId   || findId('produk','nama',d.produk));
+      sv('so-jumlah',d.jumlah); sv('so-harga',d.harga); sv('so-total',d.total); sv('so-status',d.status);
+      openModal('modal-so'); break;
+
+    case 'notajual':
+      fillSelect('nj-customer','customers','nama');
+      sv('nj-id',d.id); sv('nj-tgl',d.tanggal);
+      sv('nj-customer', findId('customers','nama',d.customer));
+      sv('nj-detail', d.detailProduk||'');
+      sv('nj-subtotal',d.subtotal); sv('nj-diskon',d.diskonPct||0);
+      calcNotaJual();
+      sv('nj-metode',d.metode);
+      openModal('modal-nota-jual'); break;
+
+    case 'slips':
+      fillSelect('slip-so','sos','id');
+      sv('slip-id',d.id); sv('slip-tgl',d.tanggal);
+      sv('slip-so', d.soId||d.so||''); onChangeSlipSO();
+      sv('slip-customer',d.customer);
+      sv('slip-jumlah',d.jumlah); sv('slip-metode',d.metode);
+      sv('slip-status',d.status); sv('slip-ket',d.ket);
+      openModal('modal-slip'); break;
+
+    case 'karyawan':
+      sv('kar-id',d.id); sv('kar-nama',d.nama); sv('kar-jabatan',d.jabatan);
+      sv('kar-hp',d.hp); sv('kar-upah',d.upah); sv('kar-status',d.status);
+      openModal('modal-karyawan'); break;
+
+    case 'gaji':
+      fillSelect('gaji-karyawan','karyawan','nama');
+      sv('gaji-id',d.id); sv('gaji-periode',d.periode);
+      sv('gaji-karyawan', findId('karyawan','nama',d.karyawan));
+      sv('gaji-hari',d.hari); sv('gaji-upah',d.upah); sv('gaji-total',d.total); sv('gaji-status',d.status);
+      openModal('modal-gaji'); break;
+  }
+}
+
+// ===== SAVE FUNCTIONS =====
+function v(id) { return document.getElementById(id)?.value || ''; }
+function getSelectText(id) { const s = document.getElementById(id); return s?.options[s.selectedIndex]?.text || ''; }
+
+function saveSupplier() {
+  if (!v('sup-id')||!v('sup-nama')) return alert('ID dan Nama wajib diisi');
+  const id = v('sup-id');
+  DB.set('suppliers', id, {id, nama:v('sup-nama'), telp:v('sup-telp'), email:v('sup-email'), alamat:v('sup-alamat'), status:v('sup-status')});
+  closeModal('modal-supplier');
+  ['sup-id','sup-nama','sup-telp','sup-email','sup-alamat'].forEach(x => document.getElementById(x).value='');
+}
+function savePO() {
+  if (!v('po-id')) return alert('No PO wajib diisi');
+  const id = v('po-id');
+  const supplierId = v('po-supplier');
+  const bahanId    = v('po-bahan');
+  DB.set('pos', id, {id, tanggal:v('po-tgl'), supplierId, supplier:getSelectText('po-supplier'), alamatSupplier:v('po-alamat-supplier'), bahanId, bahan:getSelectText('po-bahan'), satuan:v('po-satuan'), jumlah:v('po-jumlah'), harga:v('po-harga'), total:v('po-total'), tanggalKirim:v('po-tgl-kirim'), status:v('po-status'), ket:v('po-ket')});
+  closeModal('modal-po');
+}
+function saveHarga() {
+  if (!v('harga-id')) return alert('ID wajib diisi');
+  const id = v('harga-id');
+  const bahanId = v('harga-bahan');
+  DB.set('hargabahan', id, {id, supplierId:v('harga-supplier'), supplier:getSelectText('harga-supplier'), bahanId, bahan:getSelectText('harga-bahan'), satuan:v('harga-satuan'), harga:v('harga-harga'), minOrder:v('harga-min'), tglBerlaku:v('harga-tgl'), status:v('harga-status')});
+  closeModal('modal-harga');
+}
+function saveSJ() {
+  if (!v('sj-id')) return alert('No SJ wajib diisi');
+  const id = v('sj-id');
+  const bahanId = v('sj-bahan');
+  const bb = store.bahanbaku[bahanId];
+  DB.set('sjs', id, {id, tanggal:v('sj-tgl'), supplierId:v('sj-supplier'), supplier:getSelectText('sj-supplier'), po:v('sj-po'), bahan:getSelectText('sj-bahan'), bahanId, jumlah:v('sj-jumlah'), satuan:v('sj-satuan')||bb?.satuan||'', alamat:v('sj-alamat'), penerima:v('sj-penerima'), ttd:v('sj-ttd')});
+  closeModal('modal-sj');
+}
+function saveNotaBeli() {
+  if (!v('nb-id')) return alert('No Nota wajib diisi');
+  const id     = v('nb-id');
+  const poId   = v('nb-po');
+  const status = v('nb-status');
+  DB.set('notabeli', id, {id, tanggal:v('nb-tgl'), supplier:getSelectText('nb-supplier'), poId, po:getSelectText('nb-po'), subtotal:v('nb-subtotal'), diskon:v('nb-diskon'), pajak:v('nb-pajak'), total:v('nb-total'), metode:v('nb-metode'), status});
+  // Tandai PO sebagai Diterima jika nota sudah Lunas
+  if (status === 'Lunas' && poId && store.pos[poId]) {
+    DB.update('pos', poId, {status: 'Diterima'});
+  }
+  closeModal('modal-nota-beli');
+}
+function saveBB() {
+  if (!v('bb-id')||!v('bb-nama')) return alert('ID dan Nama wajib diisi');
+  const id = v('bb-id');
+  DB.set('bahanbaku', id, {id, nama:v('bb-nama'), satuan:v('bb-satuan'), stok:parseInt(v('bb-stok')||0), stokMin:parseInt(v('bb-stok-min')||0), harga:v('bb-harga')});
+  closeModal('modal-bb');
+}
+function savePenerimaan() {
+  if (!v('pen-id')) return alert('No Penerimaan wajib diisi');
+  const id = v('pen-id');
+  const bahanId = v('pen-bahan');
+  const jumlah = parseInt(v('pen-jumlah')||0);
+  const bahanObj = store.bahanbaku[bahanId];
+  DB.set('penerimaan', id, {id, tanggal:v('pen-tgl'), noSJ:getSelectText('pen-nosj'), noPO:getSelectText('pen-nopo'), supplierId:v('pen-supplier'), supplier:getSelectText('pen-supplier'), bahanId, bahan:getSelectText('pen-bahan'), satuan:bahanObj?.satuan||v('pen-satuan')||'', jumlah, kondisi:v('pen-kondisi'), petugas:v('pen-petugas'), penerima:v('pen-penerima'), ket:v('pen-ket')});
+  // Update stok bahan baku di Firebase
+  if (bahanId && store.bahanbaku[bahanId]) {
+    const stokBaru = parseInt(store.bahanbaku[bahanId].stok||0) + jumlah;
+    DB.update('bahanbaku', bahanId, {stok: stokBaru});
+  }
+  closeModal('modal-penerimaan');
+}
+function saveProduk() {
+  if (!v('prod-id')||!v('prod-nama')) return alert('ID dan Nama wajib diisi');
+  const id = v('prod-id');
+  DB.set('produk', id, {id, nama:v('prod-nama'), sku:v('prod-sku'), satuan:v('prod-satuan'), stok:parseInt(v('prod-stok')||0), harga:v('prod-harga')});
+  closeModal('modal-produk');
+}
+function saveBOM() {
+  if (!v('bom-id')) return alert('ID BOM wajib diisi');
+  const id = v('bom-id');
+  const produkId = v('bom-produk');
+  const bahanId  = v('bom-bahan');
+  const bb = store.bahanbaku[bahanId];
+  DB.set('boms', id, {id, produkId, produk:getSelectText('bom-produk'), bahanId, bahan:getSelectText('bom-bahan'), jumlah:v('bom-jumlah'), satuan:bb?.satuan||'', versi:v('bom-versi'), tanggal:v('bom-tgl')});
+  closeModal('modal-bom');
+}
+function saveProduksi() {
+  if (!v('prd-id')) return alert('ID wajib diisi');
+  const id = v('prd-id');
+  const produkId = v('prd-produk');
+  const hasil = parseInt(v('prd-hasil')||0);
+  const status = v('prd-status');
+  if (!produkId) return alert('Pilih produk terlebih dahulu');
+  if (hasil <= 0) return alert('Jumlah hasil harus lebih dari 0');
+  DB.set('produksi', id, {id, tanggal:v('prd-tgl'), produkId, produk:getSelectText('prd-produk'), bomId:v('prd-bom'), operator:v('prd-operator'), mesin:v('prd-mesin'), rencana:v('prd-rencana'), hasil, cacat:v('prd-cacat'), status, ket:v('prd-ket')});
+  if (status === 'Selesai') {
+    // Tambah stok produk jadi
+    const produkData = store.produk[produkId] || Object.values(store.produk||{}).find(p => p.id === produkId);
+    if (produkData) {
+      const stokLama = parseInt(produkData.stok||0);
+      DB.update('produk', produkData.id, {stok: stokLama + hasil});
+    } else {
+      alert('⚠️ Produk tidak ditemukan di Stok Produk. Tambahkan produk di menu Stok Produk terlebih dahulu.');
+    }
+    // Kurangi stok bahan baku berdasarkan BOM
+    Object.values(store.boms||{}).forEach(bom => {
+      if (bom.produkId === produkId && bom.bahanId && store.bahanbaku[bom.bahanId]) {
+        const kebutuhan = parseInt(bom.jumlah||0) * hasil;
+        const stokSaat  = parseInt(store.bahanbaku[bom.bahanId].stok||0);
+        DB.update('bahanbaku', bom.bahanId, {stok: Math.max(0, stokSaat - kebutuhan)});
+      }
+    });
+  }
+  closeModal('modal-produksi');
+}
+function saveCustomer() {
+  if (!v('cust-id')||!v('cust-nama')) return alert('ID dan Nama wajib diisi');
+  const id = v('cust-id');
+  DB.set('customers', id, {id, nama:v('cust-nama'), telp:v('cust-telp'), email:v('cust-email'), alamat:v('cust-alamat')});
+  closeModal('modal-customer');
+}
+function saveSO() {
+  if (!v('so-id')) return alert('ID SO wajib diisi');
+  const id         = v('so-id');
+  const customerId = v('so-customer');
+  const produkId   = v('so-produk');
+  const cust       = store.customers[customerId];
+  const customer   = getSelectText('so-customer');
+  const produk     = getSelectText('so-produk');
+  const jumlah     = v('so-jumlah');
+  const tanggal    = v('so-tgl');
+  const total      = parseInt(v('so-total')||0);
+
+  DB.set('sos', id, {id, tanggal, customerId, customer,
+    telp:v('so-telp')||cust?.telp||'', alamat:v('so-alamat')||cust?.alamat||'',
+    produkId, produk, jumlah, harga:v('so-harga'), total, status:v('so-status')});
+
+  closeModal('modal-so');
+}
+function saveNotaJual() {
+  if (!v('nj-id')) return alert('No Nota wajib diisi');
+  const id    = v('nj-id');
+  const elId  = document.getElementById('nj-id');
+  const soId  = elId?.dataset?.soId || (id.startsWith('NJ-') ? id.slice(3) : '');
+  const subtotal  = parseInt(v('nj-subtotal')||0);
+  const diskonPct = parseFloat(v('nj-diskon')||0);
+  const diskonRp  = Math.round(subtotal * diskonPct / 100);
+  DB.set('notajual', id, {id, soId, tanggal:v('nj-tgl'), customer:getSelectText('nj-customer'), detailProduk:v('nj-detail'), subtotal, diskonPct, diskon:diskonRp, pajak:v('nj-pajak'), total:v('nj-total'), metode:v('nj-metode'), status:'Belum Lunas'});
+  if (elId) delete elId.dataset.soId;
+  closeModal('modal-nota-jual');
+}
+function saveSlip() {
+  if (!v('slip-id')) return alert('No Slip wajib diisi');
+  const id = v('slip-id');
+  const soId = v('slip-so');
+  DB.set('slips', id, {id, tanggal:v('slip-tgl'), soId, so:getSelectText('slip-so'), customer:v('slip-customer'), jumlah:v('slip-jumlah'), metode:v('slip-metode'), status:v('slip-status'), ket:v('slip-ket')});
+  // Jika Lunas, update status Nota Penjualan terkait
+  if (v('slip-status') === 'Lunas' && soId) {
+    const notaId = 'NJ-' + soId;
+    if (store.notajual[notaId]) DB.update('notajual', notaId, {status: 'Lunas'});
+  }
+  closeModal('modal-slip');
+}
+function saveKaryawan() {
+  if (!v('kar-id')||!v('kar-nama')) return alert('ID dan Nama wajib diisi');
+  const id = v('kar-id');
+  DB.set('karyawan', id, {id, nama:v('kar-nama'), jabatan:v('kar-jabatan'), hp:v('kar-hp'), upah:v('kar-upah'), status:v('kar-status')});
+  closeModal('modal-karyawan');
+}
+function saveGaji() {
+  if (!v('gaji-id')) return alert('ID wajib diisi');
+  const id = v('gaji-id');
+  DB.set('gaji', id, {id, periode:v('gaji-periode'), karyawan:getSelectText('gaji-karyawan'), hari:v('gaji-hari'), upah:v('gaji-upah'), total:v('gaji-total'), status:v('gaji-status')});
+  closeModal('modal-gaji');
+}
+
+// ===== DELETE =====
+function delItem(key, id, page) {
+  if (!confirm('Hapus data ini?')) return;
+  DB.del(key, id);
+}
+
+// ===== CALC =====
+function calcNotaBeli() {
+  const s=parseInt(v('nb-subtotal')||0), d=parseInt(v('nb-diskon')||0);
+  const dasar = s - d;
+  const p = Math.round(dasar * 0.12);
+  document.getElementById('nb-pajak').value = p;
+  document.getElementById('nb-total').value = dasar + p;
+}
+function calcSO() {
+  const j=parseInt(v('so-jumlah')||0), h=parseInt(v('so-harga')||0);
+  document.getElementById('so-total').value = j*h;
+}
+function calcNotaJual() {
+  const s    = parseInt(v('nj-subtotal')||0);
+  const pct  = parseFloat(v('nj-diskon')||0);
+  const d    = Math.round(s * pct / 100);
+  const dasar = s - d;
+  const p    = Math.round(dasar * 0.12);
+  document.getElementById('nj-pajak').value = p;
+  document.getElementById('nj-total').value = dasar + p;
+}
+function calcGaji() {
+  const h=parseInt(v('gaji-hari')||0), u=parseInt(v('gaji-upah')||0);
+  document.getElementById('gaji-total').value = h*u;
+}
+
+// ===== FILTER =====
+function filterTable(tableId, q) {
+  const rows = document.querySelectorAll(`#${tableId} tbody tr`);
+  rows.forEach(r => {
+    r.style.display = r.textContent.toLowerCase().includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+
+// ===== UTILS =====
+function fmtRp(n) {
+  return 'Rp ' + (parseInt(n)||0).toLocaleString('id-ID');
+}
+
+// ===== INIT =====
+document.getElementById('current-date').textContent = new Date().toLocaleDateString('id-ID', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+document.getElementById('po-tgl').value  = new Date().toISOString().slice(0,10);
+document.getElementById('so-tgl').value  = new Date().toISOString().slice(0,10);
+document.getElementById('nb-tgl').value  = new Date().toISOString().slice(0,10);
+document.getElementById('sj-tgl').value  = new Date().toISOString().slice(0,10);
+document.getElementById('nj-tgl').value  = new Date().toISOString().slice(0,10);
+document.getElementById('prd-tgl').value = new Date().toISOString().slice(0,10);
+document.getElementById('pen-tgl').value  = new Date().toISOString().slice(0,10);
+document.getElementById('bom-tgl').value  = new Date().toISOString().slice(0,10);
+document.getElementById('slip-tgl').value = new Date().toISOString().slice(0,10);
+
+// Tampilkan loading sampai Firebase terhubung
+document.getElementById('page-title').textContent = 'Menghubungkan ke Firebase...';
+rtdb.ref('.info/connected').on('value', snap => {
+  if (snap.val() === true) {
+    document.getElementById('page-title').textContent = pageTitles[currentPage] || 'Dashboard';
+    console.log('✅ Firebase Realtime Database terhubung');
+  } else {
+    document.getElementById('page-title').textContent = '⚠️ Menghubungkan ke Firebase...';
+  }
+});
+</script>
+</body>
+</html>
